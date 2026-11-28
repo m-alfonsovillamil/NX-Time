@@ -149,6 +149,18 @@ class EnvioDeFichajesTest {
     }
 
     @Test
+    fun `una app retirada manda igual lo fichado sin conexion, aunque despertar el servidor de 426`() = runTest {
+        whenever(repositorio.getRegistroActivo()).thenReturn(Response.error(426, "{}".toResponseBody(null)))
+        cola.anadir(fichaje("a"))
+        whenever(repositorio.enviarFichajesSinConexion(any()))
+            .thenReturn(Response.success(EnvioSinConexionResponse(listOf(aplicado("a")), null)))
+
+        assertEquals(ResultadoDelEnvio.TERMINADO, envio.enviar())
+        assertTrue(cola.fichajes.isEmpty())
+        assertNull(cola.errorDelEnvio("ana@x"))
+    }
+
+    @Test
     fun `si no despierta el servidor no se manda`() = runTest {
         whenever(repositorio.getRegistroActivo()).thenAnswer { throw IOException("sin red") }
         cola.anadir(fichaje("a"))

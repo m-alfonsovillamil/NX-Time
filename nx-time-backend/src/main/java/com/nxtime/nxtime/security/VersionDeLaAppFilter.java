@@ -30,10 +30,14 @@ import tools.jackson.databind.ObjectMapper;
  * {@value #DESACTUALIZADA} o {@value #RETIRADA} y {@code urlDescarga}, y la app
  * enseña «Actualiza la app» o «Esta app ya no se usa».
  *
- * <p><b>Lo que sigue abierto siempre</b> ({@link #ABIERTAS}): entrar, renovar
- * la sesión, cerrarla y mandar los fichajes hechos sin conexión. Un fichaje
- * guardado en el móvil es un registro de jornada: que la app sea vieja no puede
- * hacer que se pierda.
+ * <p><b>Lo que sigue abierto siempre</b> ({@link #ABIERTAS}): todo
+ * {@code /auth/} (entrar, también con segundo factor o con Google o Microsoft,
+ * renovar la sesión, cerrarla, recuperar el acceso) y mandar los fichajes hechos
+ * sin conexión. Un fichaje guardado en el móvil es un registro de jornada: que la
+ * app sea vieja no puede hacer que se pierda, y si su dueño había cerrado la
+ * sesión, solo se manda cuando vuelve a entrar. Al principio solo estaban
+ * login, refresh y logout, y la pantalla de entrar ya recibía el 426 al pedir
+ * los proveedores de SSO (visto en el emulador): nadie podía entrar.
  *
  * <p>Sin cabeceras (la web, el kiosco, curl) no hace nada: solo la app las
  * manda. Con la versión mínima a 0 y sin paquetes retirados, tampoco.
@@ -48,9 +52,7 @@ public class VersionDeLaAppFilter extends OncePerRequestFilter {
 
     /** Lo que una app vieja puede seguir haciendo: prefijos de ruta. */
     static final List<String> ABIERTAS = List.of(
-            "/auth/login",
-            "/auth/refresh",
-            "/auth/logout",
+            "/auth/",
             "/api/v1/fichaje/sin-conexion",
             "/actuator/health");
 

@@ -83,9 +83,10 @@ class VersionDeLaAppFilterTest {
     }
 
     @Test
-    @DisplayName("Entrar, renovar la sesión y mandar los fichajes sin conexión siguen abiertos para una app vieja")
+    @DisplayName("Entrar (con 2FA, SSO o recuperando el acceso), la sesión y los fichajes sin conexión siguen abiertos")
     void loAbierto() throws Exception {
-        for (String ruta : new String[] {"/auth/login", "/auth/refresh", "/auth/logout", "/api/v1/fichaje/sin-conexion"}) {
+        for (String ruta : new String[] {"/auth/login", "/auth/2fa", "/auth/sso/proveedores", "/auth/sso/canjear",
+                "/auth/recuperar", "/auth/refresh", "/auth/logout", "/api/v1/fichaje/sin-conexion"}) {
             assertThat(pedir(filtro, ruta, "com.viejo.app", "1").getStatus()).as(ruta).isEqualTo(200);
         }
     }

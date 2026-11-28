@@ -29,8 +29,12 @@ versión de la app hablaba. Con Google Play eso cambia dos veces:
   `APP_DESACTUALIZADA` o `APP_RETIRADA` y `urlDescarga` (la de
   `APP_DOWNLOAD_URL`). Va antes que la autenticación: con un 401, la app
   volvería a pedir que se entre, una y otra vez.
-- **Lo que sigue abierto siempre**: entrar, renovar y cerrar la sesión, y
-  **mandar los fichajes hechos sin conexión** (`/api/v1/fichaje/sin-conexion`).
+- **Lo que sigue abierto siempre**: todo `/auth/` (entrar, también con
+  segundo factor o con Google o Microsoft, renovar y cerrar la sesión, recuperar
+  el acceso) y **mandar los fichajes hechos sin conexión**
+  (`/api/v1/fichaje/sin-conexion`). Con solo login, refresh y logout, la pantalla
+  de entrar recibía el 426 al pedir los proveedores de SSO y nadie podía entrar
+  a mandar lo pendiente (visto en el emulador antes de publicar la 1.27).
   Un fichaje guardado en el móvil es un registro de jornada: que la app sea vieja
   no puede hacer que se pierda. La app vieja, al abrirse con red, los manda antes
   de quedarse en la pantalla de actualizar.
