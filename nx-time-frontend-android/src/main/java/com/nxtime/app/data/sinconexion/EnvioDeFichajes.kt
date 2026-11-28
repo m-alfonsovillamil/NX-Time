@@ -1,5 +1,6 @@
 package com.nxtime.app.data.sinconexion
 
+import com.nxtime.app.data.network.VersionDeLaApp
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -44,7 +45,11 @@ class EnvioDeFichajes(
             // las horas: lo que tarde en contestar no debe contar como tiempo pasado.
             if (cola.pendientes(quien).isEmpty()) return ResultadoDelEnvio.TERMINADO
             val despierto = repositorio.getRegistroActivo()
-            if (!despierto.isSuccessful) {
+            // Un 426 (app retirada, ADR 064) también dice que el servidor está
+            // despierto, y el envío sigue abierto para ella: sin esto, una app
+            // retirada no mandaba nunca lo fichado sin conexión (visto en el
+            // emulador antes de publicar la 1.27).
+            if (!despierto.isSuccessful && despierto.code() != VersionDeLaApp.HTTP_ACTUALIZAR) {
                 anotarRechazo(quien, despierto)
                 return ResultadoDelEnvio.REINTENTAR
             }
