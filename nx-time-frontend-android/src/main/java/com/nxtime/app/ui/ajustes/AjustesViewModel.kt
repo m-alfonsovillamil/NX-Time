@@ -239,7 +239,7 @@ class AjustesViewModel(
                 }
                 val cuerpo = respuesta.body()
                 if (respuesta.isSuccessful && cuerpo != null) {
-                    alTener(cuerpo, "nxtime-mis-datos.${formato.extension}")
+                    alTener(cuerpo, "mis-datos.${formato.extension}")
                     _uiState.update { it.copy(descargandoDatos = false) }
                 } else {
                     _uiState.update {

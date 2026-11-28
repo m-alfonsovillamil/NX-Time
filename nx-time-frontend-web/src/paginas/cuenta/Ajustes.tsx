@@ -265,9 +265,9 @@ function MisDatos() {
     setBajando(formato);
     try {
       if (formato === 'pdf') {
-        await descargar(cliente.GET('/api/v1/perfil/mis-datos/pdf', { parseAs: 'blob' }), 'mis-datos-nx-time.pdf');
+        await descargar(cliente.GET('/api/v1/perfil/mis-datos/pdf', { parseAs: 'blob' }), 'mis-datos.pdf');
       } else {
-        await descargar(cliente.GET('/api/v1/perfil/mis-datos', { parseAs: 'blob' }), 'mis-datos-nx-time.json');
+        await descargar(cliente.GET('/api/v1/perfil/mis-datos', { parseAs: 'blob' }), 'mis-datos.json');
       }
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : T.errores.descarga);

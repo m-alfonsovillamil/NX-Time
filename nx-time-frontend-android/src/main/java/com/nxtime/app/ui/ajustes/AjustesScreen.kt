@@ -793,7 +793,7 @@ private fun AcercaDe() {
             "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${BuildConfig.FLAVOR}"
         )
         Dato(stringResource(R.string.ajustes_servidor), BuildConfig.BASE_URL)
-        Dato(stringResource(R.string.ajustes_repositorio), REPOSITORIO)
+        Dato(stringResource(R.string.ajustes_repositorio), BuildConfig.REPOSITORIO)
         // Los textos legales están en la web (plan J): aviso legal,
         // privacidad, condiciones, contrato de encargo y subencargados.
         val contexto = LocalContext.current
@@ -814,8 +814,6 @@ private fun Dato(etiqueta: String, valor: String) {
         Text(text = valor, style = MaterialTheme.typography.bodyMedium)
     }
 }
-
-private const val REPOSITORIO = "github.com/m-alfonsovillamil/NX-Time"
 
 /** "HH:mm". Con menos caracteres, la hora está a medio escribir. */
 private const val LARGO_HORA = 5

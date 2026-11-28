@@ -74,6 +74,32 @@ PERMITIDAS = {
 RELLENO_THYMELEAF = re.compile(r'(th:text="\$\{producto\}"[^>]*>)[^<]*')
 
 COMENTARIO_XML = re.compile(r"<!--.*?-->", re.S)
+
+# Los textos entre comillas de Java, Kotlin y TypeScript, y el contenido de un
+# <string> de la app. Las VARIANTES del nombre («NX-Time», «nxtime»…) solo se
+# buscan ahí: fuera son paquetes, clases y temas, que no se ven ni se cambian.
+TEXTO = re.compile(r"""\"((?:[^"\\\n]|\\.)*)\"|'((?:[^'\\\n]|\\.)*)'|`([^`\n]*)`|<(?:string|item)\b[^>]*>([^<]*)<""")
+
+# Lo interno que lleva el nombre y NO se cambia nunca: cambiarlo rompe la cadena
+# de auditoría, cierra sesiones, invalida el segundo factor o las tarjetas del
+# kiosco, u olvida preferencias. Va entero: un texto nuevo con el nombre no
+# entra por parecerse a uno de estos.
+INTERNOS = re.compile(
+    r"(?:"
+    r".*\bcom\.nxtime\..*"                                  # paquetes y JPQL
+    r"|(?:[./@\w-]*/)?nxtime(?:/[\w./-]*)?"                   # emisor del token, proyecto de Firebase
+    r"|nxtime(?:-api|-2fa|-totp:|-tarjeta-kiosco:|:empresa:|_sesion|-arranque-en-frio|-demo-lucia-2f)"
+    r"|nx-time(?:/sso/(?:estado|alta)/v1)?"                    # firma del SSO y etiqueta de las notificaciones
+    r"|NXTIME_\w+|NxTime\w+|nxTime"                           # preferencias, almacén de claves, registro, mensajes
+    r"|.*nxtime://.*"                                          # la vuelta del SSO a la app
+    r"|https://nxtime-(?:backend|web)\.onrender\.com.*"        # los servicios de Render
+    r")"
+)
+
+
+def variantes(nombre: str) -> str:
+    """«NX Time» -> NX[-_ ]?Time: con espacio, guion, guion bajo o todo junto."""
+    return r"[-_ ]?".join(re.escape(p) for p in re.split(r"[-_ ]+", nombre))
 INICIO_COMENTARIO = ("*", "//", "/*", "{/*", "#")
 
 
@@ -111,11 +137,18 @@ def sin_comentarios_xml(texto: str) -> str:
 def buscar(nombres: list[str]) -> list[str]:
     hallazgos = []
     patron = re.compile("|".join(re.escape(n) for n in nombres), re.I)
+    # Un dominio no tiene variantes: solo los nombres.
+    patron_variantes = re.compile("|".join(variantes(n) for n in nombres if "." not in n), re.I)
 
-    def revisar(relativa, lineas, es_codigo):
+    def variante_en_un_texto(linea: str) -> bool:
+        textos = (next(t for t in grupos if t is not None) for grupos in
+                  (m.groups() for m in TEXTO.finditer(linea)))
+        return any(patron_variantes.search(t) and not INTERNOS.fullmatch(t.strip()) for t in textos)
+
+    def revisar(relativa, lineas, es_codigo, con_variantes):
         permitida = PERMITIDAS.get(relativa)
         for numero, linea in enumerate(lineas, start=1):
-            if not patron.search(linea):
+            if not patron.search(linea) and not (con_variantes and variante_en_un_texto(linea)):
                 continue
             if es_codigo and linea.lstrip().startswith(INICIO_COMENTARIO):
                 continue
@@ -124,11 +157,12 @@ def buscar(nombres: list[str]) -> list[str]:
             hallazgos.append(f"{relativa}:{numero}: {linea.strip()[:160]}")
 
     for ruta, relativa in ficheros(CODIGO):
-        revisar(relativa, ruta.read_text(encoding="utf-8").split("\n"), es_codigo=True)
+        revisar(relativa, ruta.read_text(encoding="utf-8").split("\n"), es_codigo=True, con_variantes=True)
     for ruta, relativa in ficheros(MARCADO):
         texto = sin_comentarios_xml(ruta.read_text(encoding="utf-8"))
         texto = RELLENO_THYMELEAF.sub(r"\1", texto)
-        revisar(relativa, texto.split("\n"), es_codigo=False)
+        # En el marcado, los atributos son clases, temas y esquemas: solo los textos.
+        revisar(relativa, texto.split("\n"), es_codigo=False, con_variantes=relativa.endswith("strings.xml"))
     return hallazgos
 
 
