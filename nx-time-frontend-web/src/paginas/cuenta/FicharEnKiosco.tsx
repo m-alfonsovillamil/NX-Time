@@ -34,7 +34,7 @@ function descargarTarjeta(tarjeta: TarjetaDeKiosco) {
   const url = URL.createObjectURL(new Blob([tarjeta.svg ?? ''], { type: 'image/svg+xml' }));
   const enlace = document.createElement('a');
   enlace.href = url;
-  enlace.download = 'tarjeta-kiosco-nxtime.svg';
+  enlace.download = 'tarjeta-kiosco.svg';
   enlace.click();
   // En el siguiente ciclo, como en util/descargar.ts: revocarla al momento
   // cancela la descarga en algún navegador.

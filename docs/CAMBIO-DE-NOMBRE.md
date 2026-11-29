@@ -56,8 +56,28 @@ Después, a mano en el mismo PR:
   `typecheck`, `test`, `build`, `e2e`) y Android (`lintDevDebug`,
   `testDevDebugUnitTest`).
 
-Ensayado el 28/11/2026 con un nombre inventado: la web (500 tests), el backend
-y la app (566 tests) pasan, y no queda «NX Time» en nada que se vea.
+- **El repositorio y el APK**: Ajustes enseña `marcaRepositorio` y la descarga es
+  `NX-Time.apk` (`application.app.download-url`, de donde sale `URL_APP` en la
+  web). El script no los toca: se cambian **al publicar la app nueva**, porque
+  hasta entonces el enlace nuevo daría 404.
+
+**Ensayado el 28/11/2026** con un nombre inventado («Prueba Horas»), y deshecho:
+
+- la web, 504 tests y build; la app, 582 tests; el backend, 2.085 tests (los de
+  Android, con los clientes del paquete nuevo añadidos a `google-services.json`);
+- en vivo, sobre una base desechable: los correos de recuperar el acceso y de
+  cuenta ya existente, el segundo factor, las descargas de «Mis datos» y el
+  título de la API enseñan el nombre nuevo, sin restos del viejo;
+- en lo que se publica queda el viejo en el enlace al APK y en el repositorio
+  (punto de arriba), en el identificador del proyecto de Firebase (se va con el
+  `google-services.json` nuevo) y en cosas internas que no se ven.
+
+Sin comprobar: un push de verdad (sin Firebase en local; lo cubre `PushSenderTest`)
+y los e2e de Playwright con el nombre nuevo.
+
+El primer ensayo, ese mismo día, se dio por bueno sin estarlo: en el backend
+fallaban 13 tests, y el comprobador no buscaba «NX-Time» ni «nxtime», que salían en
+los ficheros descargados y en Ajustes.
 
 ## 3. Lo que NO se cambia
 

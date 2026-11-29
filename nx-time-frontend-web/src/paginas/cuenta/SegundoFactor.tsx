@@ -60,7 +60,7 @@ function descargarCodigos(codigos: readonly string[]) {
   const url = URL.createObjectURL(new Blob([S.recuperacion.fichero(codigos)], { type: 'text/plain' }));
   const enlace = document.createElement('a');
   enlace.href = url;
-  enlace.download = 'codigos-recuperacion-nxtime.txt';
+  enlace.download = 'codigos-recuperacion.txt';
   enlace.click();
   // En el siguiente ciclo, como en util/descargar.ts.
   setTimeout(() => URL.revokeObjectURL(url), 0);

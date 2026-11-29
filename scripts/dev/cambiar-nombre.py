@@ -216,7 +216,11 @@ Hecho en el código. Lo que falta (docs/CAMBIO-DE-NOMBRE.md):
      sustituir nx-time-frontend-android/google-services.json.
   3. Panel de Render: CORS_ALLOWED_ORIGINS y MAIL_FROM con el dominio nuevo.
   4. Cloudflare, Render (Custom Domains), Brevo y las URL de vuelta del SSO.
-  5. Tests (backend check, web, Android) y un PR. Con la app nueva, retirar la vieja:
+  5. El repositorio y el APK siguen con el nombre viejo, a propósito: se cambian al
+     publicar la app nueva, porque antes los enlaces darían 404. Son `marcaRepositorio`
+     (build.gradle.kts) y `application.app.download-url` (application.yml, y después
+     `npm run titular`).
+  6. Tests (backend check, web, Android) y un PR. Con la app nueva, retirar la vieja:
      APP_IDS_RETIRADOS={antes['paquete']} (ADR 064).""")
     return 0
 

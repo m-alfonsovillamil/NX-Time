@@ -42,6 +42,8 @@ kotlin {
  */
 val marcaPaquete = "com.nxtime.app"
 val marcaHostWeb = "nxtime-web.com"
+// El que enseña Ajustes en «Código fuente». GitHub redirige el nombre viejo.
+val marcaRepositorio = "github.com/m-alfonsovillamil/NX-Time"
 
 /*
  * El bloque 'android' es la configuración principal de la app.
@@ -100,6 +102,7 @@ android {
         // con `${hostWeb}`) y los enlaces que la app reconoce como suyos.
         manifestPlaceholders["hostWeb"] = marcaHostWeb
         buildConfigField("String", "HOST_WEB", "\"$marcaHostWeb\"")
+        buildConfigField("String", "REPOSITORIO", "\"$marcaRepositorio\"")
 
         /*
          * DSN de Sentry (paso 5 del piloto). Se lee igual que la URL de

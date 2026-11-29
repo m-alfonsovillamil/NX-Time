@@ -281,7 +281,7 @@ class AjustesViewModelTest {
 
         verify(repositorio).descargarMisDatosPdf()
         verify(repositorio, never()).descargarMisDatosJson()
-        assertEquals("nxtime-mis-datos.pdf", nombreRecibido)
+        assertEquals("mis-datos.pdf", nombreRecibido)
         assertFalse(vm.uiState.value.descargandoDatos)
     }
 

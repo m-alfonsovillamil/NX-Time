@@ -197,6 +197,6 @@ public class ProfileController {
     }
 
     private static String nombreDeFichero(String extension, SecurityUser usuario) {
-        return "nxtime-mis-datos-" + LocalDate.now(usuario.getUser().zona()) + "." + extension;
+        return "mis-datos-" + LocalDate.now(usuario.getUser().zona()) + "." + extension;
     }
 }
