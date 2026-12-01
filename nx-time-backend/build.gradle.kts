@@ -53,7 +53,7 @@ dependencies {
     // o comprar licencia) y en vez de JasperReports, mucho más pesado y
     // con plantillas .jrxml que no aportan nada para un informe tabular.
     implementation("org.apache.poi:poi-ooxml:6.0.0")
-    implementation("com.github.librepdf:openpdf:3.0.5")
+    implementation("com.github.librepdf:openpdf:3.0.6")
 
     // Las tarjetas QR del kiosco (fase K1, ADR 033). Solo el núcleo de ZXing,
     // que calcula la matriz: el SVG se escribe a mano, así la web y la app no
@@ -75,7 +75,7 @@ dependencies {
     // classpath Spring MVC empieza a RESPONDER EN XML a todo cliente que acepte
     // XML. Lo cazó ApiContractTest: 121 tests leyendo "<" donde esperaban JSON.
     // FirebaseMessaging no necesita ninguno de los dos.
-    implementation("com.google.firebase:firebase-admin:9.11.0") {
+    implementation("com.google.firebase:firebase-admin:9.12.0") {
         exclude(group = "com.google.cloud", module = "google-cloud-storage")
         exclude(group = "com.google.cloud", module = "google-cloud-firestore")
     }
@@ -90,7 +90,7 @@ dependencies {
     // ObjectInputStream, pero se sube igual hasta que firebase-admin la traiga
     // por sí mismo; entonces esta restricción sobra y se puede quitar.
     constraints {
-        implementation("com.google.guava:guava:33.7.2-jre") {
+        implementation("com.google.guava:guava:33.8.0-jre") {
             because("fallo de deserialización en Guava < 33.7.2 (alerta 24 de Dependabot)")
         }
     }
@@ -115,14 +115,14 @@ dependencies {
     // Boot 3 ("-jakarta"); con Boot 4 sería sentry-spring-boot-4. Con
     // sentry-logback, cada log.error se convierte en un evento. Sin DSN
     // (SENTRY_DSN vacía, como en local y en los tests) no envía nada.
-    implementation("io.sentry:sentry-spring-boot-4-starter:8.62.0")
-    implementation("io.sentry:sentry-logback:8.62.0")
+    implementation("io.sentry:sentry-spring-boot-4-starter:8.66.0")
+    implementation("io.sentry:sentry-logback:8.66.0")
 
     // Documentación de la API (Swagger UI / OpenAPI), Fase 6. La linea
     // mayor de springdoc va con la de Spring Boot: 2.x para Boot 3, 3.x para
     // Boot 4. Con la que no toca, el arranque falla con un NoSuchMethodError
     // sobre alguna API interna de Spring (ya paso con la 2.6.0 y Boot 3.4).
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
 
     // Lombok: getters/setters/constructores en las entidades JPA. No genera
     // equals/hashCode (eso se escribe a mano, basado solo en el id: ver
@@ -212,7 +212,7 @@ dependencies {
     // bucket4j_jdk17-core y no bucket4j-core (10/2026, ADR 034): el artefacto
     // sin sufijo se quedó en la 8.10.1 y las versiones nuevas salen con el
     // sufijo del JDK. Mismo paquete (io.github.bucket4j).
-    implementation("com.bucket4j:bucket4j_jdk17-core:8.21.0")
+    implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
 }
 
 // El plugin de Spring Boot genera dos jars: el "boot jar" ejecutable
