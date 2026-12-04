@@ -24,6 +24,8 @@ data class CorreccionesUiState(
     val mias: List<CorreccionDTO> = emptyList(),
     /** Las mías van por páginas (Fase A7); las pendientes no: son trabajo por hacer. */
     val paginasMias: EstadoDePaginas = EstadoDePaginas(),
+    /** Hay una decisión viajando: mientras, los botones se apagan y no se manda otra. */
+    val enviando: Boolean = false,
     val error: MensajeUi? = null,
     val aviso: MensajeUi? = null
 )
@@ -51,8 +53,14 @@ class CorreccionesViewModel(private val authRepository: AuthRepository) : ViewMo
         cargar()
     }
 
-    fun cargar() {
-        _uiState.update { it.copy(cargando = true, error = null) }
+    fun cargar() = pedir(conservar = null)
+
+    /**
+     * `conservar` es el motivo de una decisión que el servidor acaba de
+     * rechazar: la lista se vuelve a pedir, pero el motivo sigue a la vista.
+     */
+    private fun pedir(conservar: MensajeUi?) {
+        _uiState.update { it.copy(cargando = true, error = conservar) }
         viewModelScope.launch {
             try {
                 val pendientes = authRepository.getCorreccionesPendientes()
@@ -72,11 +80,11 @@ class CorreccionesViewModel(private val authRepository: AuthRepository) : ViewMo
                         // que hay que resolver es lo urgente.
                         mias = mias.body()?.contenido.orEmpty(),
                         paginasMias = mias.body()?.let(EstadoDePaginas::tras) ?: EstadoDePaginas(),
-                        error = null
+                        error = conservar
                     )
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(cargando = false, error = ApiErrorParser.mensajeDeRed(e)) }
+                _uiState.update { it.copy(cargando = false, error = conservar ?: ApiErrorParser.mensajeDeRed(e)) }
             }
         }
     }
@@ -114,25 +122,32 @@ class CorreccionesViewModel(private val authRepository: AuthRepository) : ViewMo
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
 
-    fun descartarError() = _uiState.update { it.copy(error = null) }
-
     /**
      * Recarga siempre después de escribir: resolver una corrección
      * cambia también el historial de fichajes y el contador de avisos, y
      * retocar la lista en local dejaría el resto desincronizado.
+     *
+     * También si el servidor la rechaza: lo normal es que otra persona ya
+     * la hubiera resuelto, y sin recargar seguía en pantalla como pendiente,
+     * con unos botones que fallaban una y otra vez.
      */
     private fun ejecutar(avisoOk: Int, accion: suspend () -> Response<CorreccionDTO>) {
+        // Una decisión cada vez: «Aprobar» no pregunta, y un segundo toque
+        // mientras viaja la primera mandaba otra.
+        if (_uiState.value.enviando) return
+        _uiState.update { it.copy(enviando = true, error = null) }
         viewModelScope.launch {
             try {
                 val respuesta = accion()
                 if (respuesta.isSuccessful) {
-                    _uiState.update { it.copy(aviso = MensajeUi.de(avisoOk)) }
+                    _uiState.update { it.copy(enviando = false, aviso = MensajeUi.de(avisoOk)) }
                     cargar()
                 } else {
-                    _uiState.update { it.copy(error = ApiErrorParser.mensajeDe(respuesta)) }
+                    _uiState.update { it.copy(enviando = false) }
+                    pedir(conservar = ApiErrorParser.mensajeDe(respuesta))
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = ApiErrorParser.mensajeDeRed(e)) }
+                _uiState.update { it.copy(enviando = false, error = ApiErrorParser.mensajeDeRed(e)) }
             }
         }
     }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import com.nxtime.app.ui.components.AvisoDeHecho
 import com.nxtime.app.ui.components.finDeLista
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -19,7 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -30,7 +30,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nxtime.app.R
 import com.nxtime.app.data.dto.IncidenciaDTO
 import com.nxtime.app.ui.AppViewModelProvider
-import com.nxtime.app.ui.components.BannerError
 import com.nxtime.app.ui.components.BotonDeRevision
 import com.nxtime.app.ui.components.FilaDeDato
 import com.nxtime.app.ui.components.Insignia
@@ -70,18 +69,14 @@ fun IncidenciasScreen(
             cargando = estado.cargando,
             hayContenido = estado.mias.isNotEmpty() || estado.delEquipo.isNotEmpty(),
             onRecargar = viewModel::cargar,
+            error = estado.error?.resolver(),
+            onReintentar = viewModel::cargar,
             modifier = modifier
         ) {
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                estado.error?.let { mensaje ->
-                    item {
-                        BannerError(mensaje = mensaje.resolver(), onReintentar = viewModel::descartarError)
-                    }
-                }
-
                 item {
                     Text(
                         text = stringResource(R.string.incidencias_explicacion),
@@ -124,6 +119,7 @@ fun IncidenciasScreen(
                         TarjetaIncidencia(
                             incidencia = incidencia,
                             conNombre = true,
+                            habilitado = !estado.enviando,
                             onAceptar = { viewModel.aceptar(incidencia.id) },
                             onRechazar = { aRechazar = incidencia }
                         )
@@ -160,15 +156,14 @@ fun IncidenciasScreen(
         )
     }
 
-    LaunchedEffect(estado.aviso) {
-        if (estado.aviso != null) viewModel.avisoMostrado()
-    }
+    AvisoDeHecho(estado.aviso, viewModel::avisoMostrado)
 }
 
 @Composable
 private fun TarjetaIncidencia(
     incidencia: IncidenciaDTO,
     conNombre: Boolean,
+    habilitado: Boolean = true,
     onJustificar: (() -> Unit)? = null,
     onAceptar: (() -> Unit)? = null,
     onRechazar: (() -> Unit)? = null
@@ -263,11 +258,13 @@ private fun TarjetaIncidencia(
                         texto = stringResource(R.string.incidencias_rechazar),
                         onClick = onRechazar!!,
                         peso = PesoDeBoton.CONTORNO,
-                        negativo = true
+                        negativo = true,
+                        enabled = habilitado
                     )
                     BotonDeRevision(
                         texto = stringResource(R.string.incidencias_aceptar),
-                        onClick = onAceptar!!
+                        onClick = onAceptar!!,
+                        enabled = habilitado
                     )
                 }
             }

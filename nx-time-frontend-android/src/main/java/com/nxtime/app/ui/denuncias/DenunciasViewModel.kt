@@ -249,6 +249,4 @@ class DenunciasViewModel(
         _uiState.update { it.copy(expediente = null, codigoAbierto = null) }
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
-
-    fun descartarError() = _uiState.update { it.copy(error = null) }
 }

@@ -27,6 +27,8 @@ data class IncidenciasUiState(
     /** La bandeja del equipo va por páginas (Fase A7); las mías son de un año. */
     val paginasEquipo: EstadoDePaginas = EstadoDePaginas(),
     val puedeRevisar: Boolean = false,
+    /** Hay una decisión viajando: mientras, los botones se apagan y no se manda otra. */
+    val enviando: Boolean = false,
     val error: MensajeUi? = null,
     val aviso: MensajeUi? = null
 )
@@ -56,8 +58,11 @@ class IncidenciasViewModel(
         cargar()
     }
 
-    fun cargar() {
-        _uiState.update { it.copy(cargando = true, error = null) }
+    fun cargar() = pedir(conservar = null)
+
+    /** `conservar`: el motivo de un rechazo, que sigue a la vista mientras se vuelve a pedir la lista. */
+    private fun pedir(conservar: MensajeUi?) {
+        _uiState.update { it.copy(cargando = true, error = conservar) }
         viewModelScope.launch {
             try {
                 val mias = authRepository.getMisIncidencias()
@@ -78,11 +83,11 @@ class IncidenciasViewModel(
                         mias = mias.body().orEmpty(),
                         delEquipo = equipo?.body()?.contenido.orEmpty(),
                         paginasEquipo = equipo?.body()?.let(EstadoDePaginas::tras) ?: EstadoDePaginas(),
-                        error = null
+                        error = conservar
                     )
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(cargando = false, error = ApiErrorParser.mensajeDeRed(e)) }
+                _uiState.update { it.copy(cargando = false, error = conservar ?: ApiErrorParser.mensajeDeRed(e)) }
             }
         }
     }
@@ -116,21 +121,27 @@ class IncidenciasViewModel(
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
 
-    fun descartarError() = _uiState.update { it.copy(error = null) }
-
-    /** Recarga entera después, como en horas extra: la incidencia cambia de lista. */
+    /**
+     * Recarga entera después, como en horas extra: la incidencia cambia de
+     * lista. También si el servidor la rechaza (otra persona ya la decidió):
+     * sin recargar seguía en pantalla como pendiente.
+     */
     private fun actuar(mensaje: Int, llamada: suspend () -> Response<IncidenciaDTO>) {
+        // Una cada vez: «Aceptar» no pregunta, y un segundo toque mandaba otra.
+        if (_uiState.value.enviando) return
+        _uiState.update { it.copy(enviando = true, error = null) }
         viewModelScope.launch {
             try {
                 val respuesta = llamada()
                 if (respuesta.isSuccessful) {
-                    _uiState.update { it.copy(aviso = MensajeUi.de(mensaje)) }
+                    _uiState.update { it.copy(enviando = false, aviso = MensajeUi.de(mensaje)) }
                     cargar()
                 } else {
-                    _uiState.update { it.copy(error = ApiErrorParser.mensajeDe(respuesta)) }
+                    _uiState.update { it.copy(enviando = false) }
+                    pedir(conservar = ApiErrorParser.mensajeDe(respuesta))
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = ApiErrorParser.mensajeDeRed(e)) }
+                _uiState.update { it.copy(enviando = false, error = ApiErrorParser.mensajeDeRed(e)) }
             }
         }
     }

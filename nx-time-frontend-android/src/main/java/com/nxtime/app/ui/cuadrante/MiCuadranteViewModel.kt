@@ -61,10 +61,6 @@ class MiCuadranteViewModel(
         }
     }
 
-    fun descartarError() {
-        _uiState.update { it.copy(error = null) }
-    }
-
     companion object {
         /** Dos semanas: lo que se planifica mirando el móvil. Más allá, la web. */
         const val DIAS = 14

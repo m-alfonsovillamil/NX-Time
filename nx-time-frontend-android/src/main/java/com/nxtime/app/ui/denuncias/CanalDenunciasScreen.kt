@@ -15,7 +15,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,7 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nxtime.app.R
 import com.nxtime.app.data.dto.DenunciaDTO
 import com.nxtime.app.ui.AppViewModelProvider
-import com.nxtime.app.ui.components.BannerError
+import com.nxtime.app.ui.components.AvisoDeHecho
 import com.nxtime.app.ui.components.EstadoVacio
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
@@ -62,6 +61,8 @@ fun CanalDenunciasScreen(
             cargando = estado.cargando,
             hayContenido = estado.bandeja.isNotEmpty(),
             onRecargar = viewModel::cargar,
+            error = estado.error?.resolver(),
+            onReintentar = viewModel::cargar,
             modifier = modifier
         ) {
             if (estado.bandeja.isEmpty() && !estado.cargando) {
@@ -76,15 +77,6 @@ fun CanalDenunciasScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    estado.error?.let { mensaje ->
-                        item {
-                            BannerError(
-                                mensaje = mensaje.resolver(),
-                                onReintentar = viewModel::descartarError
-                            )
-                        }
-                    }
-
                     items(estado.bandeja, key = { it.id }) { resumen ->
                         FilaDenuncia(resumen = resumen, onAbrir = { viewModel.abrir(resumen.id) })
                     }
@@ -103,9 +95,7 @@ fun CanalDenunciasScreen(
         )
     }
 
-    LaunchedEffect(estado.aviso) {
-        if (estado.aviso != null) viewModel.avisoMostrado()
-    }
+    AvisoDeHecho(estado.aviso, viewModel::avisoMostrado)
 }
 
 /**
