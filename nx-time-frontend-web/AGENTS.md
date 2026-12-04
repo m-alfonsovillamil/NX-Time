@@ -11,10 +11,12 @@ React 19, TypeScript estricto, Vite y npm (no pnpm). La estructura, en su `READM
 - `Tabla` con `numerica: true` nunca parte el texto: ojo en el móvil.
 - `fechaCorta` pinta «mar, 1 dic», sin año: un e2e que busca una fila por fecha tiene que formatearla igual.
 - Cada authority nueva se refleja también aquí.
+- El error de una mutación lanzada desde un `<Dialogo>` se pinta **dentro** del diálogo, que es modal y tapa la página; y al cerrar, `reset()`: si no, el error viejo reaparece en el siguiente.
 
 ## Probar
 
 - `npm run typecheck && npm test && npm run build`; `npm run e2e` con el backend levantado **sobre una base recién creada** (si se ha fichado a mano, recrearla). Playwright con `--reporter=line`.
+- Un e2e no decide nada sobre la demo (cambiaría lo que ven los siguientes): para probar una decisión que falla, la respuesta se cambia con `page.route`, como en `e2e/horas-extra.spec.ts`.
 - `paginaLista()` de `e2e/ayudas.ts` espera a la navegación. Un dato sembrado con la hora puede fallar solo de madrugada.
 - **El «iphone» del CI (WebKit en Linux) pinta el texto más ancho** que en local, porque la fuente del cuerpo es `system-ui`: una tabla que aquí cabe allí se desplaza 5-6 px. Para reproducirlo: WebKit con `devices['iPhone 14']`, `bypassCSP: true` e inyectando `--nx-font-cuerpo: Verdana`.
 - El e2e de móvil depende de la semana: un dato que no puede partirse (`white-space: nowrap`) solo se sale cuando es largo, por ejemplo la semana de un festivo en `/cuadrantes`. Si falla en el CI y no en local, medir con la fuente ancha antes de culpar a las dependencias.
