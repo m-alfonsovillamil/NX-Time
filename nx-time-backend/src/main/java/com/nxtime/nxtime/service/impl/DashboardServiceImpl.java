@@ -141,9 +141,27 @@ public class DashboardServiceImpl implements DashboardService {
                 aMinutos(segundosMes),
                 absenceRequestRepository.countByEmpresa_IdAndEstado(empresa.getId(), AbsenceStatus.PENDIENTE),
                 timeEntryRepository.contarIncidenciasAbiertas(empresa),
-                overtimeAlertRepository.countByEmpresa_IdAndEstado(empresa.getId(), OvertimeStatus.ABIERTO),
+                horasExtraPorRevisar(manager, hoy),
                 denunciasAbiertas(manager),
                 horasPorEmpleado);
+    }
+
+    /**
+     * Las horas extra que quien mira el panel puede decidir: las abiertas de
+     * este año, sin las suyas. Es la misma consulta que cuenta la bandeja
+     * ({@code OvertimeServiceImpl.contarAbiertosDelEquipo}).
+     *
+     * Antes se contaban todas las abiertas de la empresa, de cualquier año y
+     * también las propias, que nadie puede decidir sobre sí mismo (ADR 011):
+     * el panel decía «3 sin revisar» y al entrar no había nada que revisar.
+     */
+    private long horasExtraPorRevisar(User manager, LocalDate hoy) {
+        return overtimeAlertRepository.contarDeEmpresaEnRango(
+                manager.getEmpresa().getId(),
+                hoy.withDayOfYear(1),
+                hoy.withDayOfYear(hoy.lengthOfYear()),
+                manager.getId(),
+                OvertimeStatus.ABIERTO);
     }
 
     /**

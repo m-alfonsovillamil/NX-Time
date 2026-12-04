@@ -258,6 +258,30 @@ class HorasExtraViewModelTest {
 
         assertNotNull(vm.uiState.value.error)
         assertEquals(null, vm.uiState.value.aviso)
+        // Y los botones vuelven a estar disponibles para reintentar.
+        assertEquals(null, vm.uiState.value.revisando)
+    }
+
+    @Test
+    fun `mientras viaja una decision no se manda otra`() = runTest {
+        whenever(sesion.fetchAuthorities()).thenReturn(CON_REVISAR)
+        conRespuestasNormales()
+        whenever(repositorio.revisarHorasExtra(any(), any(), anyOrNull(), anyOrNull()))
+            .thenReturn(Response.success(aviso(2, estado = "ACEPTADO")))
+
+        val vm = HorasExtraViewModel(repositorio, sesion)
+        advanceUntilIdle()
+
+        vm.aceptar(2L)
+        // La pantalla apaga los botones con esto; un segundo toque que
+        // llegue antes de la respuesta no manda nada.
+        assertEquals(2L, vm.uiState.value.revisando)
+        vm.compensarConDescanso(3L)
+        advanceUntilIdle()
+
+        verify(repositorio, times(1)).revisarHorasExtra(any(), any(), anyOrNull(), anyOrNull())
+        verify(repositorio).revisarHorasExtra(2L, true, null, "PAGO")
+        assertEquals(null, vm.uiState.value.revisando)
     }
 
     private companion object {

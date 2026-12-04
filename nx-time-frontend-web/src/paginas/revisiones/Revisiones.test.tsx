@@ -81,6 +81,53 @@ describe('horas extra', () => {
     expect(screen.getByText(H.vacio)).toBeTruthy();
   });
 
+  /* El menú marca «Horas extra 18» y antes se entraba en los excesos propios, casi siempre vacíos. */
+  it('quien revisa entra en lo pendiente, con lo ya decidido aparte, y en las suyas se le dice quién decide', async () => {
+    simularApi({
+      'GET /api/v1/horas-extra/bolsa': () => BOLSA,
+      'GET /api/v1/horas-extra': () => [{ ...AVISO, id: 9, usuario: 'Ana' }],
+      'GET /api/v1/horas-extra/equipo': () => [AVISO, { ...AVISO, id: 7, estado: 'ACEPTADO', revisadoPor: 'Marta' }],
+    });
+    pintar(<HorasExtra />, { sesion: sesionDe('GESTOR') });
+
+    const pendientes = await screen.findByRole('list', { name: H.delEquipo });
+    expect(screen.getByRole('tab', { name: H.delEquipo }).getAttribute('aria-selected')).toBe('true');
+    expect(within(pendientes).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(pendientes).getByRole('button', { name: H.aceptar })).toBeTruthy();
+    const decididas = screen.getByRole('list', { name: H.yaDecididas });
+    expect(screen.getByRole('heading', { name: H.yaDecididas })).toBeTruthy();
+    expect(within(decididas).queryByRole('button')).toBeNull();
+
+    await userEvent.click(screen.getByRole('tab', { name: H.mias }));
+    expect(await screen.findByText(H.lasPropias)).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: H.mias })).queryByRole('button')).toBeNull();
+  });
+
+  /* La página queda detrás del modal: un error pintado allí no se ve y el botón parece no hacer nada. */
+  it('si falla al confirmar, el error sale dentro del diálogo y no vuelve a salir en el siguiente', async () => {
+    simularApi({
+      'GET /api/v1/horas-extra/bolsa': () => BOLSA,
+      'GET /api/v1/horas-extra': () => [],
+      'GET /api/v1/horas-extra/equipo': () => [AVISO, { ...AVISO, id: 6 }],
+      'PATCH /api/v1/horas-extra/{id}': () => problema(409, 'Ese aviso ya está revisado.'),
+    });
+    pintar(<HorasExtra />, { sesion: sesionDe('GESTOR') });
+
+    const [primero, segundo] = await screen.findAllByRole('listitem');
+    await userEvent.click(within(primero as HTMLElement).getByRole('button', { name: H.aceptar }));
+    const confirmar = await screen.findByRole('dialog', { name: H.confirmarPagoTitulo });
+    await userEvent.click(within(confirmar).getByRole('button', { name: H.aceptar }));
+    expect((await within(confirmar).findByRole('alert')).textContent).toBe('Ese aviso ya está revisado.');
+    // Uno solo, y es el de dentro.
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+
+    await userEvent.click(within(confirmar).getByRole('button', { name: H.cancelar }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await userEvent.click(within(segundo as HTMLElement).getByRole('button', { name: H.justificar }));
+    const dialogo = await screen.findByRole('dialog', { name: H.justificarTitulo });
+    expect(within(dialogo).queryByRole('alert')).toBeNull();
+  });
+
   it('en el equipo, «no computan» exige motivo y «son horas extra» no', async () => {
     const llamadas = simularApi({
       'GET /api/v1/horas-extra/bolsa': () => BOLSA,

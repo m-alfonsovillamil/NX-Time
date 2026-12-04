@@ -71,7 +71,7 @@ function ApuntarDescanso({ a, hoy }: { a: AvisoDeHorasExtra; hoy: string }) {
         value={dia}
         onChange={(e) => setDia(e.target.value)}
       />
-      <Boton variante="secundario" ocupado={apuntar.isPending} onClick={() => dia !== '' && apuntar.mutate(dia)}>
+      <Boton variante="secundario" ocupado={apuntar.isPending} disabled={dia === ''} onClick={() => apuntar.mutate(dia)}>
         {H.apuntarDescanso}
       </Boton>
       {apuntar.error !== null && <Aviso>{apuntar.error.message}</Aviso>}
@@ -183,7 +183,7 @@ function TarjetaDeAviso({
   );
 }
 
-function Mios({ anio }: { anio: number }) {
+function Mios({ anio, puedeRevisar }: { anio: number; puedeRevisar: boolean }) {
   const bolsa = useQuery({
     queryKey: [...CLAVE, 'bolsa', anio],
     queryFn: () => pedir(cliente.GET('/api/v1/horas-extra/bolsa', { params: { query: { anio } } })),
@@ -201,11 +201,15 @@ function Mios({ anio }: { anio: number }) {
           avisos.length === 0 ? (
             <Vacio titulo={H.vacio} />
           ) : (
-            <ul className="nx-lista-incidencias" aria-label={H.mias}>
-              {avisos.map((a) => (
-                <TarjetaDeAviso key={a.id} a={a} delEquipo={false} />
-              ))}
-            </ul>
+            <>
+              {/* Quien revisa las de otros busca aquí los botones: las suyas no los llevan (ADR 011). */}
+              {puedeRevisar && avisos.some((a) => a.estado === 'ABIERTO') && <p className="nx-sutil">{H.lasPropias}</p>}
+              <ul className="nx-lista-incidencias" aria-label={H.mias}>
+                {avisos.map((a) => (
+                  <TarjetaDeAviso key={a.id} a={a} delEquipo={false} />
+                ))}
+              </ul>
+            </>
           )
         }
       </EstadoDeConsulta>
@@ -256,41 +260,72 @@ function DelEquipo({ anio }: { anio: number }) {
     },
   );
 
+  // El error se enseña DENTRO del diálogo que lo ha causado: la página queda
+  // detrás del modal, tapada, y un aviso allí no se ve (visto el 4/12/2026: se
+  // confirmaba, fallaba y parecía que el botón no hacía nada). Al cerrar se
+  // olvida, para que no reaparezca en el diálogo siguiente; y si lo hubo, se
+  // vuelve a pedir la lista, que lo habitual es que otra persona lo haya
+  // decidido antes y la tarjeta ya no esté pendiente.
+  const cerrar = () => {
+    if (revisar.error !== null) void lista.refetch();
+    revisar.reset();
+    setJustificando(null);
+    setConfirmando(null);
+  };
+
+  const tarjeta = (a: AvisoDeHorasExtra) => (
+    <TarjetaDeAviso
+      key={a.id}
+      a={a}
+      delEquipo
+      ocupado={
+        revisar.isPending && revisar.variables?.id === a.id && revisar.variables.aceptar
+          ? (revisar.variables.compensacion ?? 'PAGO')
+          : null
+      }
+      alAceptar={(compensacion) => setConfirmando({ a, compensacion })}
+      alJustificar={() => setJustificando(a)}
+    />
+  );
+
   return (
     <>
-      {revisar.error !== null && justificando === null && <Aviso>{revisar.error.message}</Aviso>}
       <EstadoDeConsulta consulta={lista} cargando={<Esqueleto lineas={4} />}>
-        {(avisos) =>
-          avisos.length === 0 ? (
-            <Vacio titulo={H.equipoVacio} />
-          ) : (
-            <ul className="nx-lista-incidencias" aria-label={H.delEquipo}>
-              {avisos.map((a) => (
-                <TarjetaDeAviso
-                  key={a.id}
-                  a={a}
-                  delEquipo
-                  ocupado={
-                    revisar.isPending && revisar.variables?.id === a.id && revisar.variables.aceptar
-                      ? (revisar.variables.compensacion ?? 'PAGO')
-                      : null
-                  }
-                  alAceptar={(compensacion) => setConfirmando({ a, compensacion })}
-                  alJustificar={() => setJustificando(a)}
-                />
-              ))}
-            </ul>
-          )
-        }
+        {(avisos) => {
+          // Lo pendiente arriba y solo; lo ya decidido del año, aparte y con
+          // su título. Mezclados bajo «Pendientes de revisar», las tarjetas
+          // sin botones parecían un fallo.
+          const pendientes = avisos.filter((a) => a.estado === 'ABIERTO');
+          const decididas = avisos.filter((a) => a.estado !== 'ABIERTO');
+          return (
+            <>
+              {pendientes.length === 0 ? (
+                <Vacio titulo={H.equipoVacio} />
+              ) : (
+                <ul className="nx-lista-incidencias" aria-label={H.delEquipo}>
+                  {pendientes.map(tarjeta)}
+                </ul>
+              )}
+              {decididas.length > 0 && (
+                <>
+                  <h3 className="nx-subtitulo">{H.yaDecididas}</h3>
+                  <ul className="nx-lista-incidencias" aria-label={H.yaDecididas}>
+                    {decididas.map(tarjeta)}
+                  </ul>
+                </>
+              )}
+            </>
+          );
+        }}
       </EstadoDeConsulta>
 
       <Dialogo
         abierto={confirmando !== null}
         titulo={confirmando?.compensacion === 'DESCANSO' ? H.confirmarDescansoTitulo : H.confirmarPagoTitulo}
-        alCerrar={() => setConfirmando(null)}
+        alCerrar={cerrar}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setConfirmando(null)}>
+            <Boton variante="texto" onClick={cerrar}>
               {H.cancelar}
             </Boton>
             <Boton
@@ -314,6 +349,7 @@ function DelEquipo({ anio }: { anio: number }) {
             )}
           </p>
         )}
+        {revisar.error !== null && <Aviso>{revisar.error.message}</Aviso>}
       </Dialogo>
 
       <DialogoDeTexto
@@ -329,10 +365,7 @@ function DelEquipo({ anio }: { anio: number }) {
         alEnviar={(justificacion) =>
           justificando?.id !== undefined && revisar.mutate({ id: justificando.id, aceptar: false, justificacion })
         }
-        alCerrar={() => {
-          revisar.reset();
-          setJustificando(null);
-        }}
+        alCerrar={cerrar}
       />
     </>
   );
@@ -343,7 +376,9 @@ export function HorasExtra() {
   const puedeRevisar = puede('horasextra:revisar');
   const anioActual = Number(hoyEnEmpresa().slice(0, 4));
   const [anio, setAnio] = useState(anioActual);
-  const [pestana, setPestana] = useState<'mios' | 'equipo'>('mios');
+  // Quien revisa entra en lo que le toca decidir: el menú le marca «Horas
+  // extra 18» y antes caía en sus propios excesos, casi siempre vacíos.
+  const [pestana, setPestana] = useState<'mios' | 'equipo'>(puedeRevisar ? 'equipo' : 'mios');
 
   const selectorDeAnio = (
     <div className="nx-filtros">
@@ -372,13 +407,13 @@ export function HorasExtra() {
             alCambiar={setPestana}
           >
             {selectorDeAnio}
-            {pestana === 'mios' ? <Mios anio={anio} /> : <DelEquipo anio={anio} />}
+            {pestana === 'mios' ? <Mios anio={anio} puedeRevisar /> : <DelEquipo anio={anio} />}
           </Pestanas>
         </section>
       ) : (
         <section className="nx-tarjeta">
           {selectorDeAnio}
-          <Mios anio={anio} />
+          <Mios anio={anio} puedeRevisar={false} />
         </section>
       )}
     </div>

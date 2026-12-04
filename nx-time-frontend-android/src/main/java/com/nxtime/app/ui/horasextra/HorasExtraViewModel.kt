@@ -25,6 +25,8 @@ data class HorasExtraUiState(
     /** Los de toda la empresa. Vacío si no tengo que revisar nada. */
     val delEquipo: List<HorasExtraDTO> = emptyList(),
     val puedeRevisar: Boolean = false,
+    /** El aviso cuya decisión se está enviando. Mientras, no se manda otra. */
+    val revisando: Long? = null,
     val error: MensajeUi? = null,
     val aviso: MensajeUi? = null
 )
@@ -125,12 +127,18 @@ class HorasExtraViewModel(
      * número.
      */
     private fun revisar(avisoId: Long, aceptar: Boolean, justificacion: String?, compensacion: String?) {
+        // Una decisión cada vez. Sin esto, un segundo toque mientras la
+        // primera viaja mandaba otra, y el servidor la rechazaba con un 409
+        // sobre algo que en realidad había salido bien.
+        if (_uiState.value.revisando != null) return
+        _uiState.update { it.copy(revisando = avisoId, error = null) }
         viewModelScope.launch {
             try {
                 val respuesta = authRepository.revisarHorasExtra(avisoId, aceptar, justificacion, compensacion)
                 if (respuesta.isSuccessful) {
                     _uiState.update {
                         it.copy(
+                            revisando = null,
                             aviso = MensajeUi.de(
                                 when {
                                     !aceptar -> R.string.horas_extra_justificada
@@ -142,10 +150,10 @@ class HorasExtraViewModel(
                     }
                     cargar()
                 } else {
-                    _uiState.update { it.copy(error = ApiErrorParser.mensajeDe(respuesta)) }
+                    _uiState.update { it.copy(revisando = null, error = ApiErrorParser.mensajeDe(respuesta)) }
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = ApiErrorParser.mensajeDeRed(e)) }
+                _uiState.update { it.copy(revisando = null, error = ApiErrorParser.mensajeDeRed(e)) }
             }
         }
     }
