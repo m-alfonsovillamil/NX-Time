@@ -22,9 +22,8 @@ import { ErrorDeApi, pedir, useMutacion } from '../../api/consultas';
 import type { components } from '../../api/schema';
 import { Aviso, Boton, Insignia } from '../../componentes/Basicos';
 import { CabeceraDePagina } from '../../componentes/CabeceraDePagina';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { EstadoDeConsulta, Esqueleto, Vacio } from '../../componentes/Estados';
-import { T } from '../../i18n/es';
 import { cuadrante } from '../../i18n/es/cuadrante';
 import { descargar } from '../../util/descargar';
 import { diaEnEmpresa, duracion, fechaCorta, mesYAnio } from '../../util/fechas';
@@ -161,9 +160,7 @@ export function Firmas() {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setFirmando(null)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton ocupado={firmar.isPending} onClick={() => firmando !== null && firmar.mutate(firmando)}>
               {F.firmar}
             </Boton>

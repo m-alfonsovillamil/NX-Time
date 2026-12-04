@@ -13,9 +13,8 @@ import { cliente } from '../../api/cliente';
 import { pedir, useMutacion } from '../../api/consultas';
 import type { components } from '../../api/schema';
 import { Aviso, Boton, Campo, Tarjeta } from '../../componentes/Basicos';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { EstadoDeConsulta, Esqueleto, Vacio } from '../../componentes/Estados';
-import { T } from '../../i18n/es';
 import { kiosco } from '../../i18n/es/kiosco';
 import { fechaHoraCorta } from '../../util/fechas';
 
@@ -129,9 +128,7 @@ export function Kioscos() {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setRevocando(null)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton
               variante="peligro"
               ocupado={revocar.isPending}

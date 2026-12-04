@@ -25,7 +25,7 @@ import type { components } from '../../api/schema';
 import { useSesion } from '../../api/useSesion';
 import { AreaDeTexto, Aviso, Boton, Campo, Insignia, MasAcciones, Selector, type Tono } from '../../componentes/Basicos';
 import { CabeceraDePagina } from '../../componentes/CabeceraDePagina';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { DialogoDeTexto } from '../../componentes/DialogoDeTexto';
 import { EstadoDeConsulta, Esqueleto, Vacio } from '../../componentes/Estados';
 import { Tabla, type Columna } from '../../componentes/Tabla';
@@ -339,9 +339,7 @@ export function GestionOfertas() {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setCerrando(null)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton variante="peligro" ocupado={estado.isPending} onClick={() => cerrando?.id !== undefined && estado.mutate({ id: cerrando.id, nuevo: 'CERRADA' })}>
               {G.cerrar}
             </Boton>

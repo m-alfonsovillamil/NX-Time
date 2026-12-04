@@ -200,9 +200,15 @@ export function Fichar() {
     });
   }
 
-  function pulsarPrincipal(j: Jornada | null) {
+  /** Lo que falló antes ya no viene a cuento: se va a intentar otra cosa. */
+  function olvidarErrores() {
     setAviso(null);
     fichar.reset();
+    cambiarProyecto.reset();
+  }
+
+  function pulsarPrincipal(j: Jornada | null) {
+    olvidarErrores();
     if (j === null) void iniciar();
     // Se sabe sin preguntar: responder en el acto es mejor que tras una ida y vuelta.
     else if (j.enPausa === true) setAviso(F.reanudaAntes);
@@ -210,7 +216,12 @@ export function Fichar() {
   }
 
   const ocupado = fichar.isPending || comprobandoDia;
-  const error = aviso ?? fichar.error?.message ?? cambiarProyecto.error?.message ?? null;
+  // El fallo de lo que se lanza desde un diálogo se enseña DENTRO: el diálogo
+  // es modal y tapa la página, así que aquí detrás no se veía y el botón
+  // parecía no hacer nada (4/12/2026). Fuera, solo lo que se pulsa fuera.
+  const errorAlFichar = fichar.error?.message ?? cambiarProyecto.error?.message ?? null;
+  const enDialogo = confirmandoFin || eligiendo !== null;
+  const error = aviso ?? (enDialogo ? null : errorAlFichar);
 
   return (
     <div className="nx-pagina nx-pagina--jornada">
@@ -250,7 +261,13 @@ export function Fichar() {
                         : F.proyecto.sin}
                     </span>
                     {puedeCambiar && (
-                      <Boton variante="texto" onClick={() => setEligiendo('cambiar')}>
+                      <Boton
+                        variante="texto"
+                        onClick={() => {
+                          olvidarErrores();
+                          setEligiendo('cambiar');
+                        }}
+                      >
                         {F.proyecto.cambiar}
                       </Boton>
                     )}
@@ -266,7 +283,7 @@ export function Fichar() {
                         variante="secundario"
                         ocupado={ocupado}
                         onClick={() => {
-                          setAviso(null);
+                          olvidarErrores();
                           fichar.mutate({ tipo: j.enPausa === true ? 'PAUSA_FIN' : 'PAUSA_INICIO' });
                         }}
                       >
@@ -301,18 +318,26 @@ export function Fichar() {
                 segundosTrabajados={segundos}
                 abierto={confirmandoFin && j !== null}
                 ocupado={fichar.isPending}
+                error={errorAlFichar}
                 alConfirmar={() => fichar.mutate({ tipo: 'FIN' })}
-                alCancelar={() => setConfirmandoFin(false)}
+                alCancelar={() => {
+                  olvidarErrores();
+                  setConfirmandoFin(false);
+                }}
               />
               <ElegirProyecto
                 modo={eligiendo}
                 proyectos={proyectos.data}
                 ocupado={fichar.isPending || cambiarProyecto.isPending}
+                error={errorAlFichar}
                 alElegir={(proyectoId) => {
                   if (eligiendo === 'empezar') fichar.mutate({ tipo: 'INICIO', proyectoId, modalidad });
                   else if (j?.id !== undefined) cambiarProyecto.mutate({ fichajeId: j.id, proyectoId });
                 }}
-                alCancelar={() => setEligiendo(null)}
+                alCancelar={() => {
+                  olvidarErrores();
+                  setEligiendo(null);
+                }}
               />
             </>
           );

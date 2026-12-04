@@ -19,10 +19,31 @@
  * expediente para siempre.
  */
 
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react';
 
 import { T } from '../i18n/es';
 import { Boton } from './Basicos';
+
+/** El `alCerrar` del diálogo en el que se está, para su botón de cancelar. */
+const CierreDelDialogo = createContext<(() => void) | null>(null);
+
+/**
+ * El «Cancelar» de las acciones de un diálogo.
+ *
+ * Hace **lo mismo** que cerrarlo con Escape o con un clic fuera, porque llama
+ * al mismo `alCerrar`. Antes cada diálogo escribía su botón aparte y en quince
+ * de ellos no coincidían: `alCerrar` olvidaba el error de la última vez
+ * (`reset()`) y «Cancelar» no, así que el error viejo reaparecía al volver a
+ * abrirlo (repaso del 4/12/2026).
+ */
+export function CancelarDialogo({ children }: { children?: ReactNode }) {
+  const alCerrar = useContext(CierreDelDialogo);
+  return (
+    <Boton variante="texto" onClick={() => alCerrar?.()}>
+      {children ?? T.app.cancelar}
+    </Boton>
+  );
+}
 
 export function Dialogo({
   abierto,
@@ -40,6 +61,7 @@ export function Dialogo({
   /**
    * Los botones de abajo. Sin ellos, uno de «Cerrar»; con `null`, ninguno
    * (para un formulario que lleva sus propios botones dentro del `<form>`).
+   * El de cancelar es `<CancelarDialogo />`, no un botón escrito a mano.
    */
   acciones?: ReactNode | null;
   obligatorio?: boolean;
@@ -84,21 +106,23 @@ export function Dialogo({
       }}
     >
       {abierto && (
-        <div className="nx-dialogo__cuerpo">
-          <h2 id={idTitulo}>{titulo}</h2>
-          {/* Lo que se desplaza es el contenido: el título y los botones
-              se quedan a la vista, por larga que sea la lista. */}
-          <div className="nx-dialogo__contenido">{children}</div>
-          {acciones !== null && (
-            <div className="nx-dialogo__acciones">
-              {acciones ?? (
-                <Boton variante="texto" onClick={alCerrar}>
-                  {T.app.cerrar}
-                </Boton>
-              )}
-            </div>
-          )}
-        </div>
+        <CierreDelDialogo value={alCerrar}>
+          <div className="nx-dialogo__cuerpo">
+            <h2 id={idTitulo}>{titulo}</h2>
+            {/* Lo que se desplaza es el contenido: el título y los botones
+                se quedan a la vista, por larga que sea la lista. */}
+            <div className="nx-dialogo__contenido">{children}</div>
+            {acciones !== null && (
+              <div className="nx-dialogo__acciones">
+                {acciones ?? (
+                  <Boton variante="texto" onClick={alCerrar}>
+                    {T.app.cerrar}
+                  </Boton>
+                )}
+              </div>
+            )}
+          </div>
+        </CierreDelDialogo>
       )}
     </dialog>
   );

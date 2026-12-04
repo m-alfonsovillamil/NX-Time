@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { reiniciarEstadoDeRed } from '../../api/cliente';
 import { cerrarSesion } from '../../api/sesion';
+import { T } from '../../i18n/es';
 import { cuadrante } from '../../i18n/es/cuadrante';
 import { json, pintar, problema, sesionDe, simularApi } from '../../pruebas/api';
 import { Firmas } from './Firmas';
@@ -230,6 +231,12 @@ describe('la firma mensual', () => {
     await userEvent.click(within(dialogo).getByRole('button', { name: F.firmar }));
 
     expect((await within(dialogo).findByRole('alert')).textContent).toBe('Tienes una jornada cerrada por el sistema el 12/08.');
+
+    // «Cancelar» lo olvida, igual que Escape: al volver a abrirlo no sigue ahí
+    // el motivo de la vez anterior (antes sí, en quince diálogos).
+    await userEvent.click(within(dialogo).getByRole('button', { name: T.app.cancelar }));
+    await userEvent.click(await screen.findByRole('button', { name: F.firmar }));
+    expect(within(await screen.findByRole('dialog')).queryByRole('alert')).toBeNull();
   });
 
   it('una firma invalidada dice por qué y vuelve a pedir firma', async () => {

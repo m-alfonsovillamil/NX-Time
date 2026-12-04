@@ -14,8 +14,7 @@ import { Link } from 'react-router';
 import { cliente } from '../../api/cliente';
 import { pedir, useMutacion } from '../../api/consultas';
 import { Aviso, Boton, Campo, Tarjeta } from '../../componentes/Basicos';
-import { Dialogo } from '../../componentes/Dialogo';
-import { T } from '../../i18n/es';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { empresa } from '../../i18n/es/empresa';
 import { diaEnEmpresa, fechaCorta } from '../../util/fechas';
 
@@ -82,9 +81,7 @@ export function BajaDeEmpresa({ nombreEmpresa }: { nombreEmpresa: string }) {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setConfirmando(false)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton variante="peligro" disabled={!coincide} ocupado={pedirLaBaja.isPending} onClick={() => pedirLaBaja.mutate()}>
               {B.confirmar}
             </Boton>

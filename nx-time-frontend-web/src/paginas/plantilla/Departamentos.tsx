@@ -20,10 +20,9 @@ import { pedir, useMutacion } from '../../api/consultas';
 import type { components } from '../../api/schema';
 import { Aviso, Boton, Campo, Selector } from '../../componentes/Basicos';
 import { CabeceraDePagina } from '../../componentes/CabeceraDePagina';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { DialogoDeTexto } from '../../componentes/DialogoDeTexto';
 import { EstadoDeConsulta, Esqueleto, Vacio } from '../../componentes/Estados';
-import { T } from '../../i18n/es';
 import { plantilla } from '../../i18n/es/plantilla';
 import { CLAVES_PLANTILLA } from './claves';
 import { ordenar, usePlantilla, type Persona } from './Plantilla';
@@ -204,9 +203,7 @@ export function Departamentos() {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setBorrando(null)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton variante="peligro" ocupado={borrar.isPending} onClick={() => borrando?.id !== undefined && borrar.mutate(borrando.id)}>
               {D.borrar}
             </Boton>

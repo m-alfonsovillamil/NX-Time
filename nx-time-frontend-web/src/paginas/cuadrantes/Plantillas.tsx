@@ -17,7 +17,7 @@ import { cliente } from '../../api/cliente';
 import { pedir, useMutacion } from '../../api/consultas';
 import type { components } from '../../api/schema';
 import { Aviso, Boton, Campo } from '../../componentes/Basicos';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { EstadoDeConsulta, Esqueleto, Vacio } from '../../componentes/Estados';
 import { T } from '../../i18n/es';
 import { cuadrantes } from '../../i18n/es/cuadrantes';
@@ -192,9 +192,7 @@ export function Plantillas() {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setBorrando(null)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton variante="peligro" ocupado={borrar.isPending} onClick={() => borrando?.id !== undefined && borrar.mutate(borrando.id)}>
               {P.borrar}
             </Boton>

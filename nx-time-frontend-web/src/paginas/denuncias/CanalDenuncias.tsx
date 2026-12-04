@@ -36,7 +36,7 @@ import { ErrorDeApi, pedir, useMutacion } from '../../api/consultas';
 import type { components } from '../../api/schema';
 import { AreaDeTexto, Aviso, Boton, Insignia, Selector, Tarjeta } from '../../componentes/Basicos';
 import { CabeceraDePagina } from '../../componentes/CabeceraDePagina';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { DialogoDeTexto } from '../../componentes/DialogoDeTexto';
 import { EstadoDeConsulta, Esqueleto, Vacio } from '../../componentes/Estados';
 import { Tabla, type Columna } from '../../componentes/Tabla';
@@ -117,9 +117,7 @@ function DialogoDeSupresion({ id, mensajeId, alCerrar }: { id: number; mensajeId
       }}
       acciones={
         <>
-          <Boton variante="texto" onClick={alCerrar}>
-            {C.cerrarCancelar}
-          </Boton>
+          <CancelarDialogo>{C.cerrarCancelar}</CancelarDialogo>
           <Boton variante="peligro" ocupado={suprimir.isPending} onClick={() => suprimir.mutate()}>
             {C.suprimir}
           </Boton>
