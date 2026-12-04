@@ -17,6 +17,7 @@ React 19, TypeScript estricto, Vite y npm (no pnpm). La estructura, en su `READM
 - `npm run typecheck && npm test && npm run build`; `npm run e2e` con el backend levantado **sobre una base recién creada** (si se ha fichado a mano, recrearla). Playwright con `--reporter=line`.
 - `paginaLista()` de `e2e/ayudas.ts` espera a la navegación. Un dato sembrado con la hora puede fallar solo de madrugada.
 - **El «iphone» del CI (WebKit en Linux) pinta el texto más ancho** que en local, porque la fuente del cuerpo es `system-ui`: una tabla que aquí cabe allí se desplaza 5-6 px. Para reproducirlo: WebKit con `devices['iPhone 14']`, `bypassCSP: true` e inyectando `--nx-font-cuerpo: Verdana`.
+- El e2e de móvil depende de la semana: un dato que no puede partirse (`white-space: nowrap`) solo se sale cuando es largo, por ejemplo la semana de un festivo en `/cuadrantes`. Si falla en el CI y no en local, medir con la fuente ancha antes de culpar a las dependencias.
 - WebKit sobre http no maneja cookies `Secure`: la sesión no sobrevive a un `goto`. Navegar con `history.pushState`.
 - Intermitentes conocidos: el e2e de iPhone (más de 30 s) y `teclado.spec.ts` (apartados del menú).
 
