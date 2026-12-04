@@ -63,8 +63,14 @@ class HorasExtraViewModel(
         cargar()
     }
 
-    fun cargar() {
-        _uiState.update { it.copy(cargando = true, error = null) }
+    fun cargar() = pedir(conservar = null)
+
+    /**
+     * `conservar` es el motivo de una decisión que el servidor acaba de
+     * rechazar: la lista se vuelve a pedir, pero el motivo sigue a la vista.
+     */
+    private fun pedir(conservar: MensajeUi?) {
+        _uiState.update { it.copy(cargando = true, error = conservar) }
         viewModelScope.launch {
             try {
                 val mios = authRepository.getMisHorasExtra()
@@ -93,11 +99,11 @@ class HorasExtraViewModel(
                         // la barra: lo que hay que mirar son los avisos.
                         bolsa = bolsa.body(),
                         delEquipo = equipo?.body().orEmpty(),
-                        error = null
+                        error = conservar
                     )
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(cargando = false, error = ApiErrorParser.mensajeDeRed(e)) }
+                _uiState.update { it.copy(cargando = false, error = conservar ?: ApiErrorParser.mensajeDeRed(e)) }
             }
         }
     }
@@ -117,8 +123,6 @@ class HorasExtraViewModel(
         revisar(avisoId, aceptar = false, justificacion = justificacion, compensacion = null)
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
-
-    fun descartarError() = _uiState.update { it.copy(error = null) }
 
     /**
      * Recarga entera después de revisar, en vez de retocar la lista en
@@ -150,7 +154,13 @@ class HorasExtraViewModel(
                     }
                     cargar()
                 } else {
-                    _uiState.update { it.copy(revisando = null, error = ApiErrorParser.mensajeDe(respuesta)) }
+                    // El servidor la ha rechazado; lo normal es que otra
+                    // persona ya hubiera decidido ese aviso. Se vuelve a pedir
+                    // la lista: si no, el aviso se quedaba aquí como pendiente,
+                    // con unos botones que fallaban una y otra vez (visto el
+                    // 4/12/2026 en el emulador).
+                    _uiState.update { it.copy(revisando = null) }
+                    pedir(conservar = ApiErrorParser.mensajeDe(respuesta))
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(revisando = null, error = ApiErrorParser.mensajeDeRed(e)) }

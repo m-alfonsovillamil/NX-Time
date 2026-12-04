@@ -263,6 +263,31 @@ class HorasExtraViewModelTest {
     }
 
     @Test
+    fun `si el servidor rechaza la decision se vuelve a pedir la lista y el motivo sigue a la vista`() = runTest {
+        whenever(sesion.fetchAuthorities()).thenReturn(CON_REVISAR)
+        conRespuestasNormales()
+        whenever(repositorio.revisarHorasExtra(any(), any(), anyOrNull(), anyOrNull()))
+            .thenReturn(error<HorasExtraDTO>(409))
+
+        val vm = HorasExtraViewModel(repositorio, sesion)
+        advanceUntilIdle()
+
+        vm.aceptar(2L)
+        advanceUntilIdle()
+
+        // Dos veces: al entrar y tras el rechazo. Sin la segunda, un aviso
+        // que ya decidió otra persona seguía en pantalla como pendiente.
+        verify(repositorio, times(2)).getHorasExtraDelEquipo(anyOrNull())
+        assertNotNull(vm.uiState.value.error)
+        assertFalse(vm.uiState.value.cargando)
+
+        // «Reintentar» vuelve a pedirla y, ya sin nada que contar, quita el motivo.
+        vm.cargar()
+        advanceUntilIdle()
+        assertEquals(null, vm.uiState.value.error)
+    }
+
+    @Test
     fun `mientras viaja una decision no se manda otra`() = runTest {
         whenever(sesion.fetchAuthorities()).thenReturn(CON_REVISAR)
         conRespuestasNormales()

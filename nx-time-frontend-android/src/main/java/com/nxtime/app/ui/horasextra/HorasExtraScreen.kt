@@ -107,7 +107,7 @@ fun HorasExtraScreen(
                 estado.error?.let { mensaje ->
                     BannerError(
                         mensaje = mensaje.resolver(),
-                        onReintentar = viewModel::descartarError
+                        onReintentar = viewModel::cargar
                     )
                 }
                 LazyColumn(

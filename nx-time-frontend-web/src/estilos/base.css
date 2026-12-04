@@ -2448,6 +2448,11 @@ h2 {
   margin: 0 0 8px;
 }
 
+/* El que parte una lista en dos («Ya decididas»): aire por encima. */
+.nx-lista-incidencias + .nx-subtitulo {
+  margin-top: 24px;
+}
+
 .nx-lista-simple {
   list-style: none;
   margin: 0;
