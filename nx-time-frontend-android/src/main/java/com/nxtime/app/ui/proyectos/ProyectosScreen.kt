@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,8 +34,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nxtime.app.R
 import com.nxtime.app.data.dto.ProyectoDTO
 import com.nxtime.app.ui.AppViewModelProvider
+import com.nxtime.app.ui.components.AvisoDeHecho
 import com.nxtime.app.ui.components.BotonFlotante
-import com.nxtime.app.ui.components.BannerError
 import com.nxtime.app.ui.components.EstadoVacio
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
@@ -108,13 +107,14 @@ fun ProyectosScreen(
             cargando = estado.cargando,
             hayContenido = estado.proyectos.isNotEmpty(),
             onRecargar = viewModel::cargar,
+            error = estado.error?.resolver(),
+            onReintentar = viewModel::cargar,
             modifier = modifier
         ) {
             when {
-                estado.error != null && estado.proyectos.isEmpty() -> BannerError(
-                    mensaje = estado.error!!.resolver(),
-                    onReintentar = viewModel::cargar
-                )
+                // El error lo pinta el armazón, encima. Sin proyectos y con
+                // error no se dice «no hay proyectos»: no se sabe.
+                estado.error != null && estado.proyectos.isEmpty() -> Unit
 
                 estado.proyectos.isEmpty() -> EstadoVacio(
                     titulo = stringResource(R.string.proyectos_vacio_titulo),
@@ -125,14 +125,6 @@ fun ProyectosScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    estado.error?.let { mensaje ->
-                        item {
-                            BannerError(
-                                mensaje = mensaje.resolver(),
-                                onReintentar = viewModel::descartarError
-                            )
-                        }
-                    }
                     items(estado.proyectos, key = { it.id }) { proyecto ->
                         TarjetaProyecto(proyecto = proyecto, onAbrir = { viewModel.abrir(proyecto.id) })
                     }
@@ -151,9 +143,7 @@ fun ProyectosScreen(
         )
     }
 
-    LaunchedEffect(estado.aviso) {
-        if (estado.aviso != null) viewModel.avisoMostrado()
-    }
+    AvisoDeHecho(estado.aviso, viewModel::avisoMostrado)
 }
 
 @Composable

@@ -131,8 +131,6 @@ class CanalDenunciasViewModel(
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
 
-    fun descartarError() = _uiState.update { it.copy(error = null) }
-
     /**
      * Manda algo y deja el expediente y la bandeja al día.
      *

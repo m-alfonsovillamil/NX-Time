@@ -107,6 +107,4 @@ class FirmaMensualViewModel(private val authRepository: AuthRepository) : ViewMo
     }
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
-
-    fun descartarError() = _uiState.update { it.copy(error = null) }
 }

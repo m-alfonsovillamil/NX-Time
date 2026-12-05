@@ -48,6 +48,19 @@ fun ListaConRecarga(
     hayContenido: Boolean,
     onRecargar: () -> Unit,
     modifier: Modifier = Modifier,
+    /**
+     * Lo que ha fallado, ya resuelto. Se pinta **fijo encima** de la lista.
+     * Antes cada pantalla lo metía como primer elemento de su `LazyColumn`,
+     * y dejaba de verse en cuanto se bajaba: se pulsaba un botón de la
+     * quinta tarjeta, fallaba y la pantalla no decía nada (4/12/2026).
+     */
+    error: String? = null,
+    /**
+     * Qué hace «Reintentar». Lo normal es volver a cargar: así lo que el
+     * servidor acaba de rechazar no se queda en pantalla como estaba.
+     * La pantalla que lo pasa es la que pinta aquí su error.
+     */
+    onReintentar: (() -> Unit)? = null,
     contenido: @Composable () -> Unit
 ) {
     /*
@@ -62,8 +75,16 @@ fun ListaConRecarga(
     ) {
         if (cargando && !hayContenido) {
             EsqueletoDeLista()
-        } else {
+        } else if (onReintentar == null) {
             contenido()
+        } else {
+            // Siempre dentro del Column, haya error o no: si el contenido
+            // cambiara de sitio al aparecer el error, la lista perdería
+            // por dónde iba y saltaría arriba.
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (error != null) BannerError(mensaje = error, onReintentar = onReintentar)
+                contenido()
+            }
         }
     }
 }

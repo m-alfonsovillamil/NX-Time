@@ -113,8 +113,6 @@ class BorradosViewModel(private val authRepository: AuthRepository) : ViewModel(
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
 
-    fun descartarError() = _uiState.update { it.copy(error = null) }
-
     /**
      * Recarga después de escribir, también si falla: un 409 porque entre
      * cargar y pulsar alguien abrió una jornada cambia los bloqueos, y la

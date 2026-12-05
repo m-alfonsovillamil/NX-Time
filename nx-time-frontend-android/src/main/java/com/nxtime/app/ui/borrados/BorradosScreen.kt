@@ -44,7 +44,6 @@ import com.nxtime.app.data.dto.CandidatoBorradoDTO
 import com.nxtime.app.data.dto.SolicitudBorradoDTO
 import com.nxtime.app.ui.AppViewModelProvider
 import com.nxtime.app.ui.components.BotonFlotante
-import com.nxtime.app.ui.components.BannerError
 import com.nxtime.app.ui.components.EstadoVacio
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
@@ -86,15 +85,14 @@ fun BorradosScreen(
             cargando = estado.cargando,
             hayContenido = estado.pendientes.isNotEmpty(),
             onRecargar = viewModel::cargar,
+            error = estado.error?.resolver(),
+            onReintentar = viewModel::cargar,
             modifier = modifier
         ) {
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                estado.error?.let { mensaje ->
-                    item { BannerError(mensaje = mensaje.resolver(), onReintentar = viewModel::descartarError) }
-                }
                 if (estado.pendientes.isEmpty() && !estado.cargando) {
                     item {
                         EstadoVacio(
