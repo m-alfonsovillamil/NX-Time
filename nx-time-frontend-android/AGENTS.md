@@ -8,6 +8,7 @@ Kotlin y Compose. El código está en `src/main` (no hay carpeta `app/`).
 - JDK 21 (Robolectric también). Si el repositorio está en una carpeta sincronizada o con espacios, compilar el release en un worktree fuera de ella: es lo que hace `scripts/dev/publicar-app.sh`.
 - Con `build/` bloqueado se borra lo que diga el error (`intermediates`, `generated`, `tmp`, `kotlin`, `test-results`, `reports`), **nunca `outputs`**.
 - Los nombres de los tests van sin tildes ni eñes (ver `gradle.properties`).
+- Subir el BOM de Compose puede pedir un `compileSdk` más alto: lo dice `checkDevDebugAarMetadata` al montar el APK, no el compilador. Las versiones menores se escriben `release(37) { minorApiLevel = 1 }`, y el plugin descarga la plataforma.
 - Robolectric baja su runtime de Maven Central y a veces da 429 en el CI: esperar ~10 min y `gh run rerun <id> --failed`.
 - Robolectric no dibuja: no ve si algo se solapa o se sale. Lo que se ve se mira en el emulador.
 - `enableAccessibilityChecks` en Robolectric dejó pasar una caja de 10 dp sin etiqueta: para accesibilidad, `python scripts/dev/ui.py accesibilidad` en el emulador, comprobando antes el título de la pantalla.

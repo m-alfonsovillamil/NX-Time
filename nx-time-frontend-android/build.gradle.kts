@@ -51,7 +51,11 @@ val marcaRepositorio = "github.com/m-alfonsovillamil/NX-Time"
 
 android {
     namespace = "com.nxtime.app"
-    compileSdk = 37
+    // 37.1 y no 37 a secas: Compose 1.13 (BOM 2026.11) no deja compilar
+    // contra menos. `targetSdk` no cambia, así que el comportamiento tampoco.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = marcaPaquete
