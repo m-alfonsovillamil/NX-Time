@@ -21,6 +21,7 @@ React 19, TypeScript estricto, Vite y npm (no pnpm). La estructura, en su `READM
 - **El «iphone» del CI (WebKit en Linux) pinta el texto más ancho** que en local, porque la fuente del cuerpo es `system-ui`: una tabla que aquí cabe allí se desplaza 5-6 px. Para reproducirlo: WebKit con `devices['iPhone 14']`, `bypassCSP: true` e inyectando `--nx-font-cuerpo: Verdana`.
 - El e2e de móvil depende de la semana: un dato que no puede partirse (`white-space: nowrap`) solo se sale cuando es largo, por ejemplo la semana de un festivo en `/cuadrantes`. Si falla en el CI y no en local, medir con la fuente ancha antes de culpar a las dependencias.
 - WebKit sobre http no maneja cookies `Secure`: la sesión no sobrevive a un `goto`. Navegar con `history.pushState`.
+- **Diez entradas por minuto y por cuenta**, también en pruebas (`LimitadorDeIntentosPorCuenta`; lo que sube `application-dev.yml` es el tope por IP). Javier ya entra en casi todas las specs: un test nuevo entra con otra cuenta de la demo (Ana, Carlos), o alguna spec posterior se queda a ratos en «Demasiados intentos con esta cuenta».
 - Intermitentes conocidos: el e2e de iPhone (más de 30 s) y `teclado.spec.ts` (apartados del menú).
 
 ## Mirar el diseño

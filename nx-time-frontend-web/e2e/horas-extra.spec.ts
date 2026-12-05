@@ -56,7 +56,11 @@ test('quien revisa entra en lo pendiente y ve por qué falla una decisión', asy
 });
 
 test('quien no revisa solo ve sus propios excesos', async ({ page }) => {
-  await entrar(page, 'javier.lopez@techcorp.demo');
+  // Ana y no Javier: el backend admite diez entradas por minuto y por cuenta
+  // (LimitadorDeIntentosPorCuenta, también en pruebas), y Javier ya entra en
+  // casi todas las specs. Con una entrada más aquí, `justificante.spec.ts` se
+  // quedaba a ratos en «Demasiados intentos con esta cuenta».
+  await entrar(page, 'ana.fernandez@techcorp.demo');
   await irASeccion(page, 'Horas extra');
 
   await expect(page.getByRole('heading', { name: 'Horas extra' })).toBeVisible();
