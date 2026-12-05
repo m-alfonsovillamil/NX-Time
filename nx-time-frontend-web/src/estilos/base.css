@@ -3331,6 +3331,15 @@ h2 {
   .nx-semana-editable > li {
     grid-template-columns: 1fr;
   }
+
+  /* En la tarjeta del móvil el dato sí se parte. Sin esto, la semana de un
+     festivo de nombre largo («Festivo: Día de la Constitución Española») sacaba
+     la tarjeta por la derecha: se vio en el CI la primera semana de diciembre
+     de 2026, con la fuente de Linux, que es más ancha. */
+  .nx-tabla--semana .nx-celda-dia {
+    white-space: normal;
+    text-align: right;
+  }
 }
 
 /* Las interacciones son cortas y discretas, y con «reducir movimiento» no hay ninguna
