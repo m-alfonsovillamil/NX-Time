@@ -51,7 +51,11 @@ val marcaRepositorio = "github.com/m-alfonsovillamil/NX-Time"
 
 android {
     namespace = "com.nxtime.app"
-    compileSdk = 37
+    // 37.1 y no 37 a secas: Compose 1.13 (BOM 2026.11) no deja compilar
+    // contra menos. `targetSdk` no cambia, así que el comportamiento tampoco.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = marcaPaquete
@@ -282,7 +286,7 @@ dependencies {
      * migración (Gradle 9, AGP 9.4, compileSdk 37), el BOM vuelve a poder
      * seguir al día.
      */
-    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom)
     androidTestImplementation(composeBom)
     testImplementation(composeBom)
@@ -338,7 +342,7 @@ dependencies {
      * nativa (NDK), dos librerías .so que subían el APK de 2,5 a 6,2 MB
      * para capturar cierres de un código nativo que la app no tiene.
      */
-    implementation("io.sentry:sentry-android-core:8.62.0")
+    implementation("io.sentry:sentry-android-core:8.66.0")
 
     /*
      * Entrar con huella (paso 6).
@@ -390,7 +394,7 @@ dependencies {
 
     // Push (Fase B5): solo mensajería. Ni Analytics ni nada más de Firebase:
     // la consola lo ofrece, y medir a la plantilla pediría su consentimiento.
-    implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-messaging")
 
     // La tarjeta del kiosco (ADR 033): el QR se dibuja aquí a partir de su
@@ -431,7 +435,7 @@ dependencies {
      * en cada PR. A cambio no pinta de verdad (no vale para ver si algo se
      * solapa); para eso siguen estando las capturas.
      */
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     // En la app, WorkManager lo arranca androidx.startup al crearse el
     // proceso; en un test de Robolectric no hay tal arranque, y cerrar la
