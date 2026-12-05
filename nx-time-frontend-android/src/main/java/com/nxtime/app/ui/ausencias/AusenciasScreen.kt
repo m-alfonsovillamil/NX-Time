@@ -52,7 +52,6 @@ import com.nxtime.app.data.dto.RespuestaAusencia
 import com.nxtime.app.ui.AppViewModelProvider
 import com.nxtime.app.ui.components.BotonFlotante
 import com.nxtime.app.ui.components.Avatar
-import com.nxtime.app.ui.components.BannerError
 import com.nxtime.app.ui.components.CampanaDeAvisos
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.EstadoErrorPantalla
@@ -139,7 +138,13 @@ fun AusenciasScreen(
             cargando = estado.cargando,
             hayContenido = estado.peticiones.isNotEmpty(),
             onRecargar = viewModel::cargar,
-            modifier = modifier
+            modifier = modifier,
+            // El fallo al cancelar, fijo encima de la lista y sin taparla.
+            // Antes era su primer elemento: se cancelaba en una tarjeta de
+            // abajo, fallaba y no se veía nada (5/12/2026). Si lo que falla es
+            // la carga, ya lo dice la pantalla de error entera.
+            error = if (estado.error == null) estado.errorAlCancelar?.resolver() else null,
+            onReintentar = viewModel::reintentar
         ) {
             when {
                 estado.error != null -> EstadoErrorPantalla(
@@ -158,12 +163,6 @@ fun AusenciasScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Un fallo al cancelar no tapa la lista, que sigue valiendo.
-                    estado.errorAlCancelar?.let { mensaje ->
-                        item {
-                            BannerError(mensaje = mensaje.resolver(), onReintentar = viewModel::descartarErrorAlCancelar)
-                        }
-                    }
                     item {
                         Filtros(
                             peticiones = estado.peticiones,

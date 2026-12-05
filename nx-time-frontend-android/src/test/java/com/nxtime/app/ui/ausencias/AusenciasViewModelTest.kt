@@ -88,8 +88,26 @@ class AusenciasViewModelTest {
         assertNotNull(estado.errorAlCancelar)
         assertNull(estado.error)
         assertEquals(listOf(pendiente), estado.peticiones)
+        // Tras el rechazo se vuelve a pedir la lista, y el motivo sigue.
+        verify(repositorio, times(2)).getMisPeticiones(anyOrNull(), anyOrNull(), any(), any())
 
-        viewModel.descartarErrorAlCancelar()
+        viewModel.reintentar()
+        advanceUntilIdle()
         assertNull(viewModel.uiState.value.errorAlCancelar)
+        verify(repositorio, times(3)).getMisPeticiones(anyOrNull(), anyOrNull(), any(), any())
+    }
+
+    @Test
+    fun `sin red al cancelar no se vuelve a pedir la lista, que fallaria igual`() = runTest {
+        val viewModel = conLista()
+        advanceUntilIdle()
+        whenever(repositorio.cancelarAusencia(any(), anyOrNull())).thenThrow(RuntimeException("sin red"))
+
+        viewModel.cancelar(3, null)
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.errorAlCancelar)
+        assertEquals(listOf(pendiente), viewModel.uiState.value.peticiones)
+        verify(repositorio, times(1)).getMisPeticiones(anyOrNull(), anyOrNull(), any(), any())
     }
 }

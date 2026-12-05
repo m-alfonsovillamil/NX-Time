@@ -135,7 +135,10 @@ fun PanelEmpresaScreen(
 
     PantallaConBarra(titulo = stringResource(R.string.empresa_titulo), onVolver = onVolver) { modifier ->
         when {
-            estado.cargando -> EstadoCargando(modifier)
+            // La rueda solo en la primera carga. Al recargar tras dar de baja
+            // o crear un departamento, el panel se queda donde estaba y no
+            // vuelve arriba.
+            estado.cargando && estado.panel == null -> EstadoCargando(modifier)
 
             estado.panel == null -> EstadoErrorPantalla(
                 mensaje = estado.error?.resolver().orEmpty(),
@@ -143,78 +146,81 @@ fun PanelEmpresaScreen(
                 modifier = modifier
             )
 
-            else -> Column(
-                modifier = modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp)
-            ) {
-                // El error aquí es un banner y no una pantalla entera: el
-                // panel ya cargó, y un fallo al descargar o al dar de
-                // baja no debe borrar los datos que sí están.
+            else -> Column(modifier = modifier.fillMaxSize()) {
+                // El error es un banner y no una pantalla entera: el panel ya
+                // cargó, y un fallo al descargar o al dar de baja no debe
+                // borrar los datos que sí están. Y va FUERA de lo que se
+                // desplaza: los botones que fallan (el PDF, la baja, los
+                // departamentos) están abajo, y dentro quedaba arriba, fuera
+                // de la vista (5/12/2026). «Reintentar» recarga el panel.
                 estado.error?.let { mensaje ->
-                    BannerError(mensaje = mensaje.resolver(), onReintentar = viewModel::descartarError)
-                    Spacer(Modifier.height(12.dp))
+                    BannerError(mensaje = mensaje.resolver(), onReintentar = viewModel::cargar)
                 }
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp)
+                ) {
+                    Indicadores(estado)
 
-                Indicadores(estado)
-
-                if (puedeVerAnalitica) {
-                    TarjetaAnalitica(estado.analitica, estado.avisoAnalitica)
-                }
-
-                if (puedeExportar) {
-                    Spacer(Modifier.height(20.dp))
-                    SelectorDeMes(estado.mes, viewModel::cambiarMes)
-                    Spacer(Modifier.height(8.dp))
-                    FilledTonalButton(
-                        onClick = { viewModel.descargarExcel { c, n -> abrir(c, n, MIME_EXCEL) } },
-                        enabled = !estado.descargando,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.empresa_descargar_excel))
+                    if (puedeVerAnalitica) {
+                        TarjetaAnalitica(estado.analitica, estado.avisoAnalitica)
                     }
-                }
 
-                if (puedeGestionarEmpleados) {
-                    Spacer(Modifier.height(24.dp))
-                    Departamentos(
-                        departamentos = estado.departamentos,
-                        onCrear = viewModel::crearDepartamento,
-                        onBorrar = { aBorrarDepartamento = it }
-                    )
-                }
-
-                Spacer(Modifier.height(24.dp))
-                Text(
-                    text = stringResource(R.string.empresa_plantilla),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(Modifier.height(8.dp))
-
-                estado.empleados.forEach { empleado ->
-                    FilaEmpleado(
-                        empleado = empleado,
-                        puedeGestionar = puedeGestionarEmpleados,
-                        puedeConfigurar = puedeConfigurarEmpleados,
-                        puedeExportar = puedeExportar,
-                        descargando = estado.descargando,
-                        onConfigurar = { aConfigurar = empleado },
-                        onCambiaEstado = { activo ->
-                            if (activo) {
-                                viewModel.cambiarEstadoEmpleado(empleado.id, true)
-                            } else {
-                                // Dar de baja pide confirmación; reactivar
-                                // no: deshacer una baja no tiene coste.
-                                aDarDeBaja = empleado
-                            }
-                        },
-                        onDescargaPdf = {
-                            viewModel.descargarPdf(empleado.id) { c, n -> abrir(c, n, MIME_PDF) }
+                    if (puedeExportar) {
+                        Spacer(Modifier.height(20.dp))
+                        SelectorDeMes(estado.mes, viewModel::cambiarMes)
+                        Spacer(Modifier.height(8.dp))
+                        FilledTonalButton(
+                            onClick = { viewModel.descargarExcel { c, n -> abrir(c, n, MIME_EXCEL) } },
+                            enabled = !estado.descargando,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.empresa_descargar_excel))
                         }
+                    }
+
+                    if (puedeGestionarEmpleados) {
+                        Spacer(Modifier.height(24.dp))
+                        Departamentos(
+                            departamentos = estado.departamentos,
+                            onCrear = viewModel::crearDepartamento,
+                            onBorrar = { aBorrarDepartamento = it }
+                        )
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+                    Text(
+                        text = stringResource(R.string.empresa_plantilla),
+                        style = MaterialTheme.typography.titleMedium
                     )
+                    Spacer(Modifier.height(8.dp))
+
+                    estado.empleados.forEach { empleado ->
+                        FilaEmpleado(
+                            empleado = empleado,
+                            puedeGestionar = puedeGestionarEmpleados,
+                            puedeConfigurar = puedeConfigurarEmpleados,
+                            puedeExportar = puedeExportar,
+                            descargando = estado.descargando,
+                            onConfigurar = { aConfigurar = empleado },
+                            onCambiaEstado = { activo ->
+                                if (activo) {
+                                    viewModel.cambiarEstadoEmpleado(empleado.id, true)
+                                } else {
+                                    // Dar de baja pide confirmación; reactivar
+                                    // no: deshacer una baja no tiene coste.
+                                    aDarDeBaja = empleado
+                                }
+                            },
+                            onDescargaPdf = {
+                                viewModel.descargarPdf(empleado.id) { c, n -> abrir(c, n, MIME_PDF) }
+                            }
+                        )
+                    }
                 }
             }
         }
