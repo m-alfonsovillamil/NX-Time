@@ -38,6 +38,7 @@ import com.nxtime.app.ui.AppViewModelProvider
 import com.nxtime.app.ui.components.AvisoDeHecho
 import com.nxtime.app.ui.components.Insignia
 import com.nxtime.app.ui.components.TonoDeInsignia
+import com.nxtime.app.ui.components.ErrorEnDialogo
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
 import com.nxtime.app.ui.components.SeccionVacia
@@ -117,6 +118,7 @@ fun OfertasScreen(
         DialogoOferta(
             oferta = oferta,
             enviando = estado.enviando,
+            error = estado.error?.resolver(),
             onPresentarse = { carta -> viewModel.presentarse(oferta.id, carta) },
             onCerrar = viewModel::cerrar
         )
@@ -254,6 +256,7 @@ private fun TarjetaMiCandidatura(candidatura: CandidaturaDTO) {
 private fun DialogoOferta(
     oferta: OfertaDTO,
     enviando: Boolean,
+    error: String?,
     onPresentarse: (String?) -> Unit,
     onCerrar: () -> Unit
 ) {
@@ -265,6 +268,7 @@ private fun DialogoOferta(
         title = { Text(oferta.titulo) },
         text = {
             Column {
+                ErrorEnDialogo(error)
                 oferta.puesto?.let {
                     Text(text = it, style = MaterialTheme.typography.labelLarge)
                 }

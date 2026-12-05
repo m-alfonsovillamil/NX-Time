@@ -25,6 +25,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import retrofit2.Response
@@ -189,6 +190,26 @@ class ProyectosViewModelTest {
             MensajeUi.Texto("Ana ya está asignado a NX-APP en esas fechas."),
             viewModel.uiState.value.error
         )
+    }
+
+    @Test
+    fun `mientras viaja una escritura no se manda otra`() = runTest {
+        listaDevuelve(proyecto(1, "NX-CORE"))
+        whenever(repositorio.crearProyecto(any()))
+            .thenReturn(Response.success(proyecto(2, "NX-APP")))
+
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.crear("NX-APP", "Móvil", "", LocalDate.of(2026, 4, 1))
+        // La pantalla apaga los botones con esto; un segundo toque que
+        // llegue antes de la respuesta no crea el proyecto dos veces.
+        assertTrue(viewModel.uiState.value.enviando)
+        viewModel.crear("NX-APP", "Móvil", "", LocalDate.of(2026, 4, 1))
+        advanceUntilIdle()
+
+        verify(repositorio, times(1)).crearProyecto(any())
+        assertFalse(viewModel.uiState.value.enviando)
     }
 
     @Test

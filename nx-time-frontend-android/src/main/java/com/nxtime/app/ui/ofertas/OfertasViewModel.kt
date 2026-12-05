@@ -80,9 +80,10 @@ class OfertasViewModel(
         }
     }
 
-    fun abrir(oferta: OfertaDTO) = _uiState.update { it.copy(seleccionada = oferta) }
+    fun abrir(oferta: OfertaDTO) = _uiState.update { it.copy(seleccionada = oferta, error = null) }
 
-    fun cerrar() = _uiState.update { it.copy(seleccionada = null) }
+    /** Al cerrar se olvida el fallo de dentro: es de lo que se intentó ahí. */
+    fun cerrar() = _uiState.update { it.copy(seleccionada = null, error = null) }
 
     /**
      * Presentarse. La carta es opcional.

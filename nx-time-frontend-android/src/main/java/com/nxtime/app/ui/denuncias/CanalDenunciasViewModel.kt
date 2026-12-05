@@ -87,7 +87,7 @@ class CanalDenunciasViewModel(
         }
     }
 
-    fun cerrarExpediente() = _uiState.update { it.copy(expediente = null) }
+    fun cerrarExpediente() = _uiState.update { it.copy(expediente = null, error = null) }
 
     /**
      * Escribir en el expediente. El primer mensaje vale como acuse de

@@ -78,6 +78,7 @@ fun LazyListScope.detalleDelDia(
                 FilaDeFestivo(
                     festivo = festivo,
                     puedeBorrar = puedeGestionar && festivo.editable,
+                    habilitado = !estado.enviando,
                     onBorrar = { onBorrarFestivo(festivo.id) }
                 )
             }
@@ -98,6 +99,7 @@ fun LazyListScope.detalleDelDia(
             FilaDeFestivo(
                 festivo = festivo,
                 puedeBorrar = puedeGestionar && festivo.editable,
+                habilitado = !estado.enviando,
                 onBorrar = { onBorrarFestivo(festivo.id) }
             )
         }
@@ -105,6 +107,7 @@ fun LazyListScope.detalleDelDia(
         item {
             AssistChip(
                 onClick = { onAnadirFestivo(dia) },
+                enabled = !estado.enviando,
                 label = { Text(stringResource(R.string.calendario_marcar_festivo)) },
                 leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) }
             )
@@ -129,6 +132,7 @@ fun LazyListScope.detalleDelDia(
 private fun FilaDeFestivo(
     festivo: FestivoDTO,
     puedeBorrar: Boolean,
+    habilitado: Boolean,
     onBorrar: () -> Unit
 ) {
     var confirmando by remember { mutableStateOf(false) }
@@ -162,7 +166,7 @@ private fun FilaDeFestivo(
                 }
             }
             if (puedeBorrar) {
-                TextButton(onClick = { confirmando = true }) {
+                TextButton(onClick = { confirmando = true }, enabled = habilitado) {
                     Icon(
                         Icons.Default.DeleteOutline,
                         contentDescription = stringResource(R.string.calendario_quitar_festivo)

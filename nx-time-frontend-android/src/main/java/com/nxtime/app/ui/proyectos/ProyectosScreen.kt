@@ -78,6 +78,7 @@ fun ProyectosScreen(
             detalle = detalle,
             asignables = estado.asignables,
             puedeGestionar = puedeGestionar,
+            enviando = estado.enviando,
             error = estado.error,
             onVolver = viewModel::cerrarDetalle,
             onDescartarError = viewModel::descartarError,
@@ -94,7 +95,9 @@ fun ProyectosScreen(
         titulo = stringResource(R.string.proyectos_titulo),
         onVolver = onVolver,
         accionFlotante = {
-            if (puedeGestionar) {
+            // Mientras se crea uno no se ofrece crear otro: el segundo se
+            // quedaría sin enviar y sin decirlo.
+            if (puedeGestionar && !estado.enviando) {
                 BotonFlotante(
                     texto = stringResource(R.string.proyectos_nuevo),
                     icono = Icons.Default.Add,

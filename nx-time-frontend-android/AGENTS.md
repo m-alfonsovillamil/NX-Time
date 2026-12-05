@@ -34,6 +34,8 @@ Kotlin y Compose. El código está en `src/main` (no hay carpeta `app/`).
 ## Código
 
 - **Glance (widget):** el estado se lee DENTRO de `provideContent`; fuera, una sesión viva enseña el estado viejo.
+- **`EstadoVacio` nunca dentro de un `item {}`:** se desplaza por su cuenta y, dentro de un `LazyColumn`, cierra la app al dibujarse. Va fuera de la lista, con `return@ListaConRecarga`. Los tests no lo ven (Robolectric no dibuja): se abre la pantalla vacía en el emulador.
+- Lo que falla al pulsar dentro de un diálogo se enseña **dentro** (`ErrorEnDialogo`), y al cerrarlo se olvida: el banner de la pantalla queda tapado por el diálogo.
 - aapt2 expande las entidades XML de `strings.xml`: el nombre del producto es `&marca;`.
 - Limpiar imports por nombre borra `getValue` y `setValue` (los usa `by remember`).
 - `ApiErrorParser.mensajeDeRed` lo traduce todo a «no hay conexión» y oculta la causa: mirar el logcat.

@@ -56,6 +56,7 @@ fun DetalleProyectoScreen(
     detalle: DetalleProyectoDTO,
     asignables: List<EmpleadoSimpleDTO>,
     puedeGestionar: Boolean,
+    enviando: Boolean,
     error: MensajeUi?,
     onVolver: () -> Unit,
     onDescartarError: () -> Unit,
@@ -104,12 +105,13 @@ fun DetalleProyectoScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AssistChip(
                             onClick = { asignando = true },
-                            enabled = asignables.isNotEmpty(),
+                            enabled = !enviando && asignables.isNotEmpty(),
                             label = { Text(stringResource(R.string.proyectos_asignar)) },
                             leadingIcon = { Icon(Icons.Default.PersonAdd, contentDescription = null) }
                         )
                         AssistChip(
                             onClick = { onCambiarEstado(!proyecto.activo) },
+                            enabled = !enviando,
                             label = {
                                 Text(
                                     stringResource(
@@ -176,6 +178,7 @@ fun DetalleProyectoScreen(
                 FilaDeAsignacion(
                     asignacion = asignacion,
                     puedeGestionar = puedeGestionar,
+                    habilitado = !enviando,
                     onFinalizar = { aFinalizar = asignacion }
                 )
             }
@@ -209,6 +212,7 @@ fun DetalleProyectoScreen(
 private fun FilaDeAsignacion(
     asignacion: AsignacionProyectoDTO,
     puedeGestionar: Boolean,
+    habilitado: Boolean,
     onFinalizar: () -> Unit
 ) {
     Card(
@@ -244,7 +248,7 @@ private fun FilaDeAsignacion(
             // Solo se puede sacar a quien sigue dentro: una asignación ya
             // cerrada no se vuelve a cerrar.
             if (puedeGestionar && asignacion.vigente) {
-                TextButton(onClick = onFinalizar) {
+                TextButton(onClick = onFinalizar, enabled = habilitado) {
                     Text(stringResource(R.string.proyectos_sacar))
                 }
             }

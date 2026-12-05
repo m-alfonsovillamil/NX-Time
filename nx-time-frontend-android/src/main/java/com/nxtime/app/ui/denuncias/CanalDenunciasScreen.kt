@@ -29,6 +29,7 @@ import com.nxtime.app.data.dto.DenunciaDTO
 import com.nxtime.app.ui.AppViewModelProvider
 import com.nxtime.app.ui.components.AvisoDeHecho
 import com.nxtime.app.ui.components.EstadoVacio
+import com.nxtime.app.ui.components.ErrorEnDialogo
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
 import com.nxtime.app.ui.util.resolver
@@ -89,6 +90,7 @@ fun CanalDenunciasScreen(
         DialogoInstruccion(
             expediente = expediente,
             enviando = estado.enviando,
+            error = estado.error?.resolver(),
             onResponder = viewModel::responder,
             onCambiarEstado = viewModel::cambiarEstado,
             onCerrar = viewModel::cerrarExpediente
@@ -110,12 +112,16 @@ fun CanalDenunciasScreen(
 private fun DialogoInstruccion(
     expediente: DenunciaDTO,
     enviando: Boolean,
+    error: String?,
     onResponder: (String) -> Unit,
     onCambiarEstado: (EstadoDenuncia, String?) -> Unit,
     onCerrar: () -> Unit
 ) {
-    var respuesta by remember(expediente.id) { mutableStateOf("") }
-    var conclusion by remember(expediente.id) { mutableStateOf("") }
+    // Con el expediente entero como clave: lo escrito se vacía cuando el
+    // servidor lo devuelve cambiado (el mensaje dentro, o ya cerrado), no al
+    // pulsar. Antes la respuesta se borraba al pulsar y, si fallaba, se perdía.
+    var respuesta by remember(expediente) { mutableStateOf("") }
+    var conclusion by remember(expediente) { mutableStateOf("") }
     val estado = EstadoDenuncia.de(expediente.estado)
     val abierta = estado?.estaAbierta == true
 
@@ -124,6 +130,7 @@ private fun DialogoInstruccion(
         title = { Text(expediente.categoriaEtiqueta) },
         text = {
             Column {
+                ErrorEnDialogo(error)
                 estado?.let {
                     Text(
                         text = stringResource(it.etiqueta),
@@ -223,10 +230,7 @@ private fun DialogoInstruccion(
         confirmButton = {
             if (abierta) {
                 TextButton(
-                    onClick = {
-                        onResponder(respuesta)
-                        respuesta = ""
-                    },
+                    onClick = { onResponder(respuesta) },
                     enabled = !enviando && respuesta.isNotBlank()
                 ) {
                     Text(stringResource(R.string.denuncia_enviar_mensaje))

@@ -45,6 +45,7 @@ import com.nxtime.app.data.dto.CanalDenunciasDTO
 import com.nxtime.app.data.dto.DenunciaCreadaDTO
 import com.nxtime.app.ui.AppViewModelProvider
 import com.nxtime.app.ui.acceso.abrirEnElNavegador
+import com.nxtime.app.ui.components.ErrorEnDialogo
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
 import com.nxtime.app.ui.components.SeccionVacia
@@ -136,6 +137,7 @@ fun DenunciasScreen(
         DialogoExpediente(
             expediente = expediente,
             enviando = estado.enviando,
+            error = estado.error?.resolver(),
             onResponder = viewModel::responder,
             onCerrar = viewModel::cerrarExpediente
         )
@@ -435,10 +437,14 @@ private fun DialogoCodigo(creada: DenunciaCreadaDTO, onConfirma: () -> Unit) {
 private fun DialogoExpediente(
     expediente: com.nxtime.app.data.dto.DenunciaDTO,
     enviando: Boolean,
+    error: String?,
     onResponder: (String) -> Unit,
     onCerrar: () -> Unit
 ) {
-    var respuesta by remember(expediente.id) { mutableStateOf("") }
+    // Con el expediente entero como clave: lo escrito se vacía cuando el
+    // servidor devuelve el expediente con el mensaje ya dentro, no al pulsar.
+    // Antes se borraba al pulsar, y si el envío fallaba se perdía.
+    var respuesta by remember(expediente) { mutableStateOf("") }
     val estado = EstadoDenuncia.de(expediente.estado)
 
     AlertDialog(
@@ -446,6 +452,7 @@ private fun DialogoExpediente(
         title = { Text(expediente.categoriaEtiqueta) },
         text = {
             Column {
+                ErrorEnDialogo(error)
                 estado?.let {
                     Text(
                         text = stringResource(it.etiqueta),
@@ -497,10 +504,7 @@ private fun DialogoExpediente(
         confirmButton = {
             if (estado?.estaAbierta == true) {
                 TextButton(
-                    onClick = {
-                        onResponder(respuesta)
-                        respuesta = ""
-                    },
+                    onClick = { onResponder(respuesta) },
                     enabled = !enviando && respuesta.isNotBlank()
                 ) {
                     Text(stringResource(R.string.denuncia_enviar_mensaje))

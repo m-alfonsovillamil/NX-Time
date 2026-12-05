@@ -28,6 +28,8 @@ data class CalendarioUiState(
     /** Si el interruptor está pulsado. Lo dice la pantalla. */
     val verEquipo: Boolean = false,
     val diaSeleccionado: LocalDate? = null,
+    /** Se está creando o quitando un festivo: los botones se apagan hasta que vuelva. */
+    val enviando: Boolean = false,
     val error: MensajeUi? = null,
     val aviso: MensajeUi? = null
 ) {
@@ -161,6 +163,8 @@ class CalendarioViewModel(
     }
 
     fun crearFestivo(fecha: LocalDate, descripcion: String, ambito: AmbitoFestivo) {
+        if (_uiState.value.enviando) return
+        _uiState.update { it.copy(enviando = true) }
         viewModelScope.launch {
             try {
                 val respuesta = authRepository.crearFestivo(
@@ -176,29 +180,37 @@ class CalendarioViewModel(
                     // no los días hábiles que el servidor acaba de
                     // recalcular, y esta pantalla no es la única que los
                     // usa.
-                    _uiState.update { it.copy(aviso = MensajeUi.de(R.string.calendario_festivo_creado)) }
+                    _uiState.update {
+                        it.copy(enviando = false, aviso = MensajeUi.de(R.string.calendario_festivo_creado))
+                    }
                     cargar()
                 } else {
-                    _uiState.update { it.copy(error = ApiErrorParser.mensajeDe(respuesta)) }
+                    _uiState.update { it.copy(enviando = false, error = ApiErrorParser.mensajeDe(respuesta)) }
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = ApiErrorParser.mensajeDeRed(e)) }
+                _uiState.update { it.copy(enviando = false, error = ApiErrorParser.mensajeDeRed(e)) }
             }
         }
     }
 
     fun borrarFestivo(id: Long) {
+        // Sin esto, dos toques seguidos quitan el festivo y enseñan después
+        // un «no existe» por el segundo.
+        if (_uiState.value.enviando) return
+        _uiState.update { it.copy(enviando = true) }
         viewModelScope.launch {
             try {
                 val respuesta = authRepository.borrarFestivo(id)
                 if (respuesta.isSuccessful) {
-                    _uiState.update { it.copy(aviso = MensajeUi.de(R.string.calendario_festivo_borrado)) }
+                    _uiState.update {
+                        it.copy(enviando = false, aviso = MensajeUi.de(R.string.calendario_festivo_borrado))
+                    }
                     cargar()
                 } else {
-                    _uiState.update { it.copy(error = ApiErrorParser.mensajeDe(respuesta)) }
+                    _uiState.update { it.copy(enviando = false, error = ApiErrorParser.mensajeDe(respuesta)) }
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = ApiErrorParser.mensajeDeRed(e)) }
+                _uiState.update { it.copy(enviando = false, error = ApiErrorParser.mensajeDeRed(e)) }
             }
         }
     }

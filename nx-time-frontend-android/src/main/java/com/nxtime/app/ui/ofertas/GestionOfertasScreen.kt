@@ -41,6 +41,7 @@ import com.nxtime.app.ui.AppViewModelProvider
 import com.nxtime.app.ui.components.AvisoDeHecho
 import com.nxtime.app.ui.components.Insignia
 import com.nxtime.app.ui.components.TonoDeInsignia
+import com.nxtime.app.ui.components.ErrorEnDialogo
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
 import com.nxtime.app.ui.components.SeccionVacia
@@ -156,6 +157,7 @@ fun GestionOfertasScreen(
             oferta = oferta,
             candidaturas = estado.candidaturas,
             enviando = estado.enviando,
+            error = estado.error?.resolver(),
             cvDescargandose = estado.cvDescargandose,
             onValorar = viewModel::valorar,
             onVerCv = { candidatura -> viewModel.descargarCv(candidatura, ::abrirCv) },
@@ -299,6 +301,7 @@ private fun DialogoCandidaturas(
     oferta: OfertaDTO,
     candidaturas: List<CandidaturaDTO>,
     enviando: Boolean,
+    error: String?,
     cvDescargandose: Long?,
     onValorar: (Long, EstadoCandidatura, String?) -> Unit,
     onVerCv: (CandidaturaDTO) -> Unit,
@@ -309,6 +312,7 @@ private fun DialogoCandidaturas(
         title = { Text(oferta.titulo) },
         text = {
             Column {
+                ErrorEnDialogo(error)
                 if (candidaturas.isEmpty()) {
                     Text(
                         text = stringResource(R.string.oferta_sin_candidaturas),

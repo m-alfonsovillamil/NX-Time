@@ -246,7 +246,7 @@ class DenunciasViewModel(
      * lo guardaba él.
      */
     fun cerrarExpediente() =
-        _uiState.update { it.copy(expediente = null, codigoAbierto = null) }
+        _uiState.update { it.copy(expediente = null, codigoAbierto = null, error = null) }
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
 }
