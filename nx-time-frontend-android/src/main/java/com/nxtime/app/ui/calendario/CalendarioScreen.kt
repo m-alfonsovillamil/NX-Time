@@ -1,5 +1,6 @@
 package com.nxtime.app.ui.calendario
 
+import com.nxtime.app.ui.components.AvisoDeHecho
 import com.nxtime.app.ui.components.FilaConInterruptor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,7 +32,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +55,6 @@ import com.nxtime.app.data.dto.AusenciaCalendarioDTO
 import com.nxtime.app.data.dto.FestivoDTO
 import com.nxtime.app.ui.AppViewModelProvider
 import com.nxtime.app.ui.components.Avatar
-import com.nxtime.app.ui.components.BannerError
 import com.nxtime.app.ui.components.CampanaDeAvisos
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
@@ -115,6 +114,8 @@ fun CalendarioScreen(
             // es el indicador de tirar para recargar.
             hayContenido = true,
             onRecargar = viewModel::cargar,
+            error = estado.error?.resolver(),
+            onReintentar = viewModel::cargar,
             modifier = modifier
         ) {
             LazyColumn(
@@ -128,12 +129,6 @@ fun CalendarioScreen(
                         onSiguiente = viewModel::mesSiguiente,
                         onHoy = viewModel::irAHoy
                     )
-                }
-
-                estado.error?.let { mensaje ->
-                    item {
-                        BannerError(mensaje = mensaje.resolver(), onReintentar = viewModel::cargar)
-                    }
                 }
 
                 item {
@@ -205,11 +200,7 @@ fun CalendarioScreen(
         )
     }
 
-    // El aviso de "creado"/"borrado" se descarta en cuanto se ha leído,
-    // para que girar el móvil no lo saque otra vez.
-    LaunchedEffect(estado.aviso) {
-        if (estado.aviso != null) viewModel.avisoMostrado()
-    }
+    AvisoDeHecho(estado.aviso, viewModel::avisoMostrado)
 }
 
 @Composable

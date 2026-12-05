@@ -25,7 +25,7 @@ import { pedir, useMutacion } from '../../api/consultas';
 import type { components } from '../../api/schema';
 import { Aviso, Boton, Campo, Insignia, Selector } from '../../componentes/Basicos';
 import { CabeceraDePagina } from '../../componentes/CabeceraDePagina';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { EstadoDeConsulta, Esqueleto, Vacio } from '../../componentes/Estados';
 import { T } from '../../i18n/es';
 import { ausencias } from '../../i18n/es/ausencias';
@@ -279,9 +279,7 @@ export function CalendarioLaboral() {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setQuitando(null)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton variante="peligro" ocupado={quitar.isPending} onClick={() => quitando?.id !== undefined && quitar.mutate(quitando.id)}>
               {C.quitar}
             </Boton>

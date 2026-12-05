@@ -14,8 +14,7 @@ import { cliente } from '../../api/cliente';
 import { pedir, useMutacion } from '../../api/consultas';
 import type { components } from '../../api/schema';
 import { Aviso, Boton, Campo, Tarjeta } from '../../componentes/Basicos';
-import { Dialogo } from '../../componentes/Dialogo';
-import { T } from '../../i18n/es';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { kiosco } from '../../i18n/es/kiosco';
 import { hora } from '../../util/fechas';
 
@@ -142,9 +141,7 @@ function SuTarjeta() {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setRegenerando(false)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton variante="peligro" ocupado={regenerar.isPending} onClick={() => regenerar.mutate()}>
               {P.regenerar}
             </Boton>

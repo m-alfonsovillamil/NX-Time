@@ -14,7 +14,7 @@ import { pedir, useMutacion } from '../../api/consultas';
 import { AreaDeTexto, Aviso, Boton, Campo, Insignia, Selector, Tarjeta, type Tono } from '../../componentes/Basicos';
 import { CabeceraDePagina } from '../../componentes/CabeceraDePagina';
 import { Cifra, Cifras } from '../../componentes/Cifra';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { EstadoDeConsulta, Esqueleto, Vacio } from '../../componentes/Estados';
 import { Tabla } from '../../componentes/Tabla';
 import { T } from '../../i18n/es';
@@ -245,9 +245,7 @@ function DialogoDeCancelar({ a, alCerrar }: { a: Ausencia | null; alCerrar: () =
           />
           {cancelar.error !== null && <Aviso>{cancelar.error.message}</Aviso>}
           <div className="nx-dialogo__acciones">
-            <Boton variante="texto" onClick={alCerrar}>
-              {A.cancelar.volver}
-            </Boton>
+            <CancelarDialogo>{A.cancelar.volver}</CancelarDialogo>
             <Boton type="submit" variante="peligro" ocupado={cancelar.isPending}>
               {A.cancelar.confirmar}
             </Boton>

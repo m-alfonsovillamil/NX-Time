@@ -164,6 +164,27 @@ describe('terminar la jornada', () => {
     await waitFor(() => expect(llamadas.a('POST', '/api/v1/fichaje').map((l) => l.cuerpo)).toEqual([{ tipo: 'FIN' }]));
   });
 
+  /* El diálogo es modal y tapa la página: lo que falle al confirmar se lee dentro. */
+  it('si falla al confirmar, el motivo sale dentro del diálogo, y al cancelar se olvida', async () => {
+    api({
+      'GET /api/v1/fichaje/activo': () => abierta(),
+      'POST /api/v1/fichaje': () => problema(409, 'No hay ninguna jornada abierta.'),
+    });
+    pintar(<Fichar />, { sesion: sesionDe('EMPLEADO') });
+
+    await userEvent.click(await screen.findByRole('button', { name: F.salir }));
+    const dialogo = await screen.findByRole('dialog', { name: F.confirmarFin.titulo });
+    await userEvent.click(within(dialogo).getByRole('button', { name: F.confirmarFin.si }));
+
+    expect((await within(dialogo).findByRole('alert')).textContent).toBe('No hay ninguna jornada abierta.');
+    // Una vez: no también detrás, en la página.
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+
+    await userEvent.click(within(dialogo).getByRole('button', { name: F.confirmarFin.no }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('en pausa, dice que se reanude antes y no pregunta al servidor', async () => {
     const llamadas = api({
       'GET /api/v1/fichaje/activo': () => abierta({ enPausa: true, inicioPausaActual: new Date().toISOString() }),
@@ -230,6 +251,28 @@ describe('antes de iniciar', () => {
     await waitFor(() =>
       expect(llamadas.a('POST', '/api/v1/fichaje').map((l) => l.cuerpo)).toEqual([{ tipo: 'INICIO', proyectoId: 2 }]),
     );
+  });
+
+  it('si falla al empezar con un proyecto, el motivo sale dentro del diálogo', async () => {
+    const llamadas = api({
+      'GET /api/v1/fichaje/proyectos': () => ({
+        disponibles: [
+          { id: 1, codigo: 'NX-1', nombre: 'Portal' },
+          { id: 2, codigo: 'NX-2', nombre: 'App' },
+        ],
+      }),
+      'POST /api/v1/fichaje': () => problema(409, 'Ese proyecto ya no está disponible.'),
+    });
+    pintar(<Fichar />, { sesion: sesionDe('EMPLEADO') });
+
+    await screen.findByRole('button', { name: F.entrar });
+    await waitFor(() => expect(llamadas.a('GET', '/api/v1/fichaje/proyectos')).toHaveLength(1));
+    await userEvent.click(screen.getByRole('button', { name: F.entrar }));
+    const dialogo = await screen.findByRole('dialog', { name: F.proyecto.elegirTitulo });
+    await userEvent.click(within(dialogo).getByRole('button', { name: F.proyecto.empezar }));
+
+    expect((await within(dialogo).findByRole('alert')).textContent).toBe('Ese proyecto ya no está disponible.');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
   });
 
   /* ADR 055: solo si la empresa lo pregunta, y la elegida se recuerda en el navegador. */

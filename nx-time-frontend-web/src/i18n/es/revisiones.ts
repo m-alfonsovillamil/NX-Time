@@ -8,6 +8,10 @@ export const revisiones = {
     anio: 'Año',
     vacio: 'No se ha detectado ninguna jornada por encima del límite en tus fichajes.',
     equipoVacio: 'No hay excesos de jornada esperando una decisión.',
+    // Debajo de los pendientes: lo ya decidido este año, sin botones.
+    yaDecididas: 'Ya decididas',
+    // Nadie decide las suyas (ADR 011): quien revisa las de otros lo tiene que leer en algún sitio.
+    lasPropias: 'Tus propios excesos los decide otra persona con permiso para revisar horas extra.',
     bolsa: (anio: number) => `Bolsa de ${anio}`,
     bolsaDetalle: (quedan: string, sinRevisar: number) =>
       `Quedan ${quedan} de las 80 h del año. ${sinRevisar} sin revisar.`,

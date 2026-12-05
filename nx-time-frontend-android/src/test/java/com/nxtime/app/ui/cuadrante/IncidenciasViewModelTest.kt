@@ -135,6 +135,8 @@ class IncidenciasViewModelTest {
         val vm = IncidenciasViewModel(repositorio, sesion)
         advanceUntilIdle()
         vm.aceptar(2L)
+        // Una cada vez: la segunda, cuando la primera ha vuelto.
+        advanceUntilIdle()
         vm.rechazar(3L, "Tercera vez esta semana")
         advanceUntilIdle()
 
@@ -157,6 +159,29 @@ class IncidenciasViewModelTest {
 
         assertNotNull(vm.uiState.value.error)
         assertNull(vm.uiState.value.aviso)
+        // Se vuelve a pedir la bandeja (al entrar y tras el rechazo): una que
+        // ya decidió otra persona no se queda aquí como pendiente.
+        verify(repositorio, times(2)).getIncidenciasDelEquipo()
+        assertFalse(vm.uiState.value.enviando)
+    }
+
+    @Test
+    fun `mientras viaja una decision no se manda otra`() = runTest {
+        whenever(sesion.fetchAuthorities()).thenReturn(GESTOR)
+        conRespuestasNormales()
+        whenever(repositorio.resolverIncidencia(any(), any(), anyOrNull()))
+            .thenReturn(Response.success(incidencia(2, estado = "ACEPTADA")))
+
+        val vm = IncidenciasViewModel(repositorio, sesion)
+        advanceUntilIdle()
+
+        vm.aceptar(2L)
+        assertTrue(vm.uiState.value.enviando)
+        vm.aceptar(3L)
+        advanceUntilIdle()
+
+        verify(repositorio, times(1)).resolverIncidencia(any(), any(), anyOrNull())
+        assertFalse(vm.uiState.value.enviando)
     }
 
     @Test

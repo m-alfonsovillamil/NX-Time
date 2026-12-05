@@ -44,8 +44,8 @@ import com.nxtime.app.data.dto.CandidatoBorradoDTO
 import com.nxtime.app.data.dto.SolicitudBorradoDTO
 import com.nxtime.app.ui.AppViewModelProvider
 import com.nxtime.app.ui.components.BotonFlotante
-import com.nxtime.app.ui.components.BannerError
 import com.nxtime.app.ui.components.EstadoVacio
+import com.nxtime.app.ui.components.ErrorEnDialogo
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
 import com.nxtime.app.ui.theme.elevacionDeTarjeta
@@ -86,23 +86,30 @@ fun BorradosScreen(
             cargando = estado.cargando,
             hayContenido = estado.pendientes.isNotEmpty(),
             onRecargar = viewModel::cargar,
+            error = estado.error?.resolver(),
+            onReintentar = viewModel::cargar,
             modifier = modifier
         ) {
+            // Fuera de la lista, no como un `item`: `EstadoVacio` se desplaza
+            // por su cuenta (para que se pueda tirar y recargar) y, dentro de
+            // un `LazyColumn`, eso cierra la app con un IllegalStateException.
+            // Pasaba siempre que no había nada pendiente, que es lo normal
+            // (visto en el emulador el 5/12/2026).
+            if (estado.pendientes.isEmpty() && !estado.cargando) {
+                // Sin error: si lo que falló fue la carga, «no hay nada» sería mentira.
+                if (estado.error == null) {
+                    EstadoVacio(
+                        titulo = stringResource(R.string.borrados_vacio_titulo),
+                        texto = stringResource(R.string.borrados_vacio_texto)
+                    )
+                }
+                return@ListaConRecarga
+            }
+
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                estado.error?.let { mensaje ->
-                    item { BannerError(mensaje = mensaje.resolver(), onReintentar = viewModel::descartarError) }
-                }
-                if (estado.pendientes.isEmpty() && !estado.cargando) {
-                    item {
-                        EstadoVacio(
-                            titulo = stringResource(R.string.borrados_vacio_titulo),
-                            texto = stringResource(R.string.borrados_vacio_texto)
-                        )
-                    }
-                }
                 items(estado.pendientes, key = { it.id }) { solicitud ->
                     TarjetaBorrado(
                         solicitud = solicitud,
@@ -130,6 +137,7 @@ fun BorradosScreen(
         DialogoRegistrar(
             candidatos = estado.candidatos,
             enviando = estado.enviando,
+            error = estado.error?.resolver(),
             onConfirma = viewModel::registrar,
             onCancela = viewModel::cerrarRegistro
         )
@@ -304,6 +312,7 @@ private fun DialogoRechazar(onConfirma: (String) -> Unit, onCancela: () -> Unit)
 private fun DialogoRegistrar(
     candidatos: List<CandidatoBorradoDTO>?,
     enviando: Boolean,
+    error: String?,
     onConfirma: (Long, String) -> Unit,
     onCancela: () -> Unit
 ) {
@@ -315,6 +324,7 @@ private fun DialogoRegistrar(
         title = { Text(stringResource(R.string.borrados_registrar)) },
         text = {
             Column {
+                ErrorEnDialogo(error)
                 Text(stringResource(R.string.borrados_registrar_ayuda), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
                 when {

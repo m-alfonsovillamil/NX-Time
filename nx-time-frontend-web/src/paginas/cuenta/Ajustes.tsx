@@ -19,7 +19,7 @@ import { cliente, salir } from '../../api/cliente';
 import { pedir, pedirOpcional, useMutacion } from '../../api/consultas';
 import { AreaDeTexto, Aviso, Boton, Campo, Insignia, Selector, Tarjeta } from '../../componentes/Basicos';
 import { CabeceraDePagina } from '../../componentes/CabeceraDePagina';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { Esqueleto } from '../../componentes/Estados';
 import { Icono, type NombreIcono } from '../../componentes/Icono';
 import { T } from '../../i18n/es';
@@ -237,12 +237,13 @@ function Cuenta() {
       <Dialogo
         abierto={cerrando}
         titulo={J.cerrarTodas.titulo}
-        alCerrar={() => setCerrando(false)}
+        alCerrar={() => {
+          cerrarTodas.reset();
+          setCerrando(false);
+        }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setCerrando(false)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton variante="peligro" ocupado={cerrarTodas.isPending} onClick={() => cerrarTodas.mutate(undefined)}>
               {J.cerrarTodas.confirmar}
             </Boton>

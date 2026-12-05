@@ -46,12 +46,12 @@ pluginManagement {
     // `compileSdk 37`, que es una migración distinta: meterla en el
     // mismo PR haría imposible saber cuál de las dos rompió qué.
     plugins {
-        id("com.android.application") version "9.5.0"
-        id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+        id("com.android.application") version "9.5.3"
+        id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
         // Push (Fase B5): lee google-services.json y genera la configuración
         // de Firebase de cada variante.
-        id("com.google.gms.google-services") version "4.5.0"
-        id("org.springframework.boot") version "4.1.2"
+        id("com.google.gms.google-services") version "4.6.0"
+        id("org.springframework.boot") version "4.2.0"
         id("io.spring.dependency-management") version "1.1.7"
         id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     }

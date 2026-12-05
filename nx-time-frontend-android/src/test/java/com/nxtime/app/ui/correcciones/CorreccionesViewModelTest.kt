@@ -171,6 +171,36 @@ class CorreccionesViewModelTest {
             MensajeUi.Texto("No te toca a ti resolver esa corrección."),
             viewModel.uiState.value.error
         )
+        // Y se vuelve a pedir la lista (al entrar y tras el rechazo): si otra
+        // persona ya la resolvió, no se queda aquí como pendiente, con unos
+        // botones que fallarían otra vez. El motivo sigue a la vista.
+        verify(repositorio, times(2)).getCorreccionesPendientes()
+        assertFalse(viewModel.uiState.value.enviando)
+
+        // «Reintentar» recarga y, ya sin nada que contar, quita el motivo.
+        viewModel.cargar()
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `mientras viaja una decision no se manda otra`() = runTest {
+        devuelve(pendientes = listOf(correccion(1, puedoResolver = true), correccion(2, puedoResolver = true)))
+        whenever(repositorio.resolverCorreccion(any(), any(), anyOrNull()))
+            .thenReturn(Response.success(correccion(1, estado = "APROBADA")))
+
+        val viewModel = CorreccionesViewModel(repositorio)
+        advanceUntilIdle()
+
+        viewModel.aprobar(1L, null)
+        // «Aprobar» no pregunta: la pantalla apaga los botones con esto, y un
+        // segundo toque que llegue antes de la respuesta no manda nada.
+        assertTrue(viewModel.uiState.value.enviando)
+        viewModel.aprobar(2L, null)
+        advanceUntilIdle()
+
+        verify(repositorio, times(1)).resolverCorreccion(any(), any(), anyOrNull())
+        assertFalse(viewModel.uiState.value.enviando)
     }
 
     @Test

@@ -87,7 +87,7 @@ class CanalDenunciasViewModel(
         }
     }
 
-    fun cerrarExpediente() = _uiState.update { it.copy(expediente = null) }
+    fun cerrarExpediente() = _uiState.update { it.copy(expediente = null, error = null) }
 
     /**
      * Escribir en el expediente. El primer mensaje vale como acuse de
@@ -130,8 +130,6 @@ class CanalDenunciasViewModel(
     }
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
-
-    fun descartarError() = _uiState.update { it.copy(error = null) }
 
     /**
      * Manda algo y deja el expediente y la bandeja al día.

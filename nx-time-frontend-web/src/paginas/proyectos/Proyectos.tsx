@@ -24,7 +24,7 @@ import type { components } from '../../api/schema';
 import { AreaDeTexto, Aviso, Boton, Campo, Insignia, Selector } from '../../componentes/Basicos';
 import { Barras } from '../../componentes/Barras';
 import { CabeceraDePagina } from '../../componentes/CabeceraDePagina';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { EstadoDeConsulta, Esqueleto, Vacio } from '../../componentes/Estados';
 import { Tabla, type Columna } from '../../componentes/Tabla';
 import { T } from '../../i18n/es';
@@ -281,9 +281,7 @@ function Detalle({ id, alVolver }: { id: number; alVolver: () => void }) {
               }}
               acciones={
                 <>
-                  <Boton variante="texto" onClick={() => setSacando(null)}>
-                    {T.app.cancelar}
-                  </Boton>
+                  <CancelarDialogo />
                   <Boton variante="peligro" ocupado={sacar.isPending} onClick={() => sacando?.id !== undefined && sacar.mutate(sacando.id)}>
                     {D.sacar}
                   </Boton>
@@ -302,9 +300,7 @@ function Detalle({ id, alVolver }: { id: number; alVolver: () => void }) {
               }}
               acciones={
                 <>
-                  <Boton variante="texto" onClick={() => setBorrando(false)}>
-                    {T.app.cancelar}
-                  </Boton>
+                  <CancelarDialogo />
                   <Boton variante="peligro" ocupado={borrar.isPending} onClick={() => borrar.mutate(undefined)}>
                     {D.borrar}
                   </Boton>

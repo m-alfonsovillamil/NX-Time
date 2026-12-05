@@ -70,6 +70,9 @@ class PanelEmpresaViewModelTest {
         )
         whenever(repositorio.getMisEmpleados()).thenReturn(Response.success(listOf(empleado)))
         whenever(repositorio.getDepartamentos()).thenReturn(Response.success(emptyList()))
+        // Guardar la ficha mira también esta respuesta: sin ella, el doble
+        // devuelve null y el guardado acaba en el `catch`.
+        whenever(repositorio.asignarDepartamento(any(), anyOrNull())).thenReturn(Response.success(null))
     }
 
     @Test
@@ -175,6 +178,31 @@ class PanelEmpresaViewModelTest {
         // el backend, así que son dos llamadas.
         verify(repositorio).configurarFichaEmpleado(eq(10L), eq("40"), eq(22))
         verify(repositorio).asignarDepartamento(eq(10L), eq(3L))
+    }
+
+    @Test
+    fun `si el departamento no se puede asignar la ficha no se cierra y se dice por que`() = runTest {
+        conPanelCargado()
+        whenever(repositorio.configurarFichaEmpleado(any(), anyOrNull(), anyOrNull()))
+            .thenReturn(Response.success(empleado))
+        whenever(repositorio.asignarDepartamento(any(), anyOrNull())).thenReturn(
+            Response.error(
+                404,
+                """{"status":404,"detail":"Ese departamento ya no existe."}"""
+                    .toResponseBody("application/problem+json".toMediaType())
+            )
+        )
+        val viewModel = PanelEmpresaViewModel(repositorio)
+        advanceUntilIdle()
+
+        var cerrada = false
+        viewModel.guardarFicha(10L, horas = "40", dias = "22", departamentoId = 3L) { cerrada = true }
+        advanceUntilIdle()
+
+        // Antes la respuesta ni se miraba: la ficha se cerraba y el cambio se perdía.
+        assertFalse(cerrada)
+        assertEquals(MensajeUi.Texto("Ese departamento ya no existe."), viewModel.uiState.value.errorFicha)
+        assertFalse(viewModel.uiState.value.guardandoFicha)
     }
 
     @Test
