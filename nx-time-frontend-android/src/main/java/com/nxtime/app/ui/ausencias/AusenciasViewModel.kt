@@ -61,7 +61,12 @@ class AusenciasViewModel(
                     _uiState.update { it.copy(cancelando = null) }
                     cargar()
                 } else {
+                    // El servidor la ha rechazado (ya empezó, o alguien la
+                    // resolvió mientras tanto): se vuelve a pedir la lista
+                    // para que no siga ofreciendo lo que ya no vale, y el
+                    // motivo se queda a la vista.
                     _uiState.update { it.copy(cancelando = null, errorAlCancelar = ApiErrorParser.mensajeDe(respuesta)) }
+                    cargar()
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(cancelando = null, errorAlCancelar = ApiErrorParser.mensajeDeRed(e)) }
@@ -69,7 +74,11 @@ class AusenciasViewModel(
         }
     }
 
-    fun descartarErrorAlCancelar() = _uiState.update { it.copy(errorAlCancelar = null) }
+    /** El «Reintentar» del error de cancelar: lo olvida y vuelve a pedir la lista. */
+    fun reintentar() {
+        _uiState.update { it.copy(errorAlCancelar = null) }
+        cargar()
+    }
 
     fun cargar() {
         _uiState.update { it.copy(cargando = true, error = null) }

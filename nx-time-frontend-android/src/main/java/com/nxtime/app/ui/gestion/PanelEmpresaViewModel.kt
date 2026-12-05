@@ -153,8 +153,6 @@ class PanelEmpresaViewModel(
 
     fun cambiarMes(mes: YearMonth) = _uiState.update { it.copy(mes = mes) }
 
-    fun descartarError() = _uiState.update { it.copy(error = null) }
-
     /**
      * Da de alta o de baja a un empleado.
      *

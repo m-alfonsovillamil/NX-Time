@@ -40,7 +40,7 @@ Kotlin y Compose. El código está en `src/main` (no hay carpeta `app/`).
 - Limpiar imports por nombre borra `getValue` y `setValue` (los usa `by remember`).
 - `ApiErrorParser.mensajeDeRed` lo traduce todo a «no hay conexión» y oculta la causa: mirar el logcat.
 - Cada authority nueva, en `Permisos.kt` con su caso en `PermisosTest`.
-- El error de una acción va **fijo encima de la lista** (un `item` del `LazyColumn` deja de verse al bajar), y su «Reintentar» recarga: si solo esconde el error, lo que rechazó el servidor sigue en pantalla como pendiente.
+- El error de una acción va **fijo encima de la lista** (un `item` del `LazyColumn`, o lo primero de una `Column` con `verticalScroll`, deja de verse al bajar; con `ListaConRecarga(error, onReintentar)` sale solo), y su «Reintentar» recarga: si solo esconde el error, lo que rechazó el servidor sigue en pantalla como pendiente.
 
 ## Línea visual (ADR 057)
 
