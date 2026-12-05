@@ -11,7 +11,7 @@ React 19, TypeScript estricto, Vite y npm (no pnpm). La estructura, en su `READM
 - `Tabla` con `numerica: true` nunca parte el texto: ojo en el móvil.
 - `fechaCorta` pinta «mar, 1 dic», sin año: un e2e que busca una fila por fecha tiene que formatearla igual.
 - Cada authority nueva se refleja también aquí.
-- El error de una mutación lanzada desde un `<Dialogo>` se pinta **dentro** del diálogo, que es modal y tapa la página; y al cerrar, `reset()`: si no, el error viejo reaparece en el siguiente.
+- El error de una mutación lanzada desde un `<Dialogo>` se pinta **dentro** del diálogo, que es modal y tapa la página; y al cerrar, `reset()`: si no, el error viejo reaparece en el siguiente. El botón de cancelar es `<CancelarDialogo />`, que llama al mismo `alCerrar` que Escape y la ×: un `onClick` propio se salta el `reset()`.
 
 ## Probar
 
