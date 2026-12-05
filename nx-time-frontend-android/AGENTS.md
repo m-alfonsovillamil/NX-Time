@@ -24,7 +24,7 @@ Kotlin y Compose. El código está en `src/main` (no hay carpeta `app/`).
 ## Emulador
 
 - Manejarlo por el árbol de accesibilidad, nunca por coordenadas fijas: `scripts/dev/ui.py` (bash) o `scripts/dev/ui.ps1` (PowerShell).
-- Un texto repetido: coger el último. Los `Switch` se pulsan por el borde derecho. `adb shell input text` solo admite ASCII (con tildes falla en silencio). El teclado se cierra con `keyevent 4`; dentro de un diálogo, `keyevent 66`.
+- Un texto repetido: coger el último. `tocar` casa también lo que **contiene** el texto («Se pagan» coge la frase «Se pagan.») y su índice empieza en 0: después de tocar, leer la pantalla. Los `Switch` se pulsan por el borde derecho. `adb shell input text` solo admite ASCII (con tildes falla en silencio). El teclado se cierra con `keyevent 4`; dentro de un diálogo, `keyevent 66`.
 - `textos` quita repetidos y lee también lo escrito en un formulario: comprobar que se ha salido de la pantalla.
 - Firma distinta o versión anterior: desinstalar antes (`adb uninstall com.nxtime.app.dev`).
 - Widget: mantener pulsado el escritorio → Widgets → buscar → `adb shell input draganddrop`.
@@ -37,6 +37,7 @@ Kotlin y Compose. El código está en `src/main` (no hay carpeta `app/`).
 - Limpiar imports por nombre borra `getValue` y `setValue` (los usa `by remember`).
 - `ApiErrorParser.mensajeDeRed` lo traduce todo a «no hay conexión» y oculta la causa: mirar el logcat.
 - Cada authority nueva, en `Permisos.kt` con su caso en `PermisosTest`.
+- El error de una acción va **fijo encima de la lista** (un `item` del `LazyColumn` deja de verse al bajar), y su «Reintentar» recarga: si solo esconde el error, lo que rechazó el servidor sigue en pantalla como pendiente.
 
 ## Línea visual (ADR 057)
 

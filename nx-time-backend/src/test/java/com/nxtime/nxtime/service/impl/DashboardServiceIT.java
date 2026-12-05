@@ -3,6 +3,9 @@ package com.nxtime.nxtime.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nxtime.nxtime.domain.Company;
+import com.nxtime.nxtime.domain.OvertimeAlert;
+import com.nxtime.nxtime.domain.OvertimeStatus;
+import com.nxtime.nxtime.domain.OvertimeType;
 import com.nxtime.nxtime.domain.Role;
 import com.nxtime.nxtime.domain.TimeEntry;
 import com.nxtime.nxtime.domain.TimeEntryAction;
@@ -72,6 +75,10 @@ class DashboardServiceIT {
     private TimeEntryService timeEntryService;
     @Autowired
     private TimeEntryRepository timeEntryRepository;
+    @Autowired
+    private com.nxtime.nxtime.repository.OvertimeAlertRepository overtimeAlertRepository;
+    @Autowired
+    private com.nxtime.nxtime.service.OvertimeService overtimeService;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -258,5 +265,44 @@ class DashboardServiceIT {
         CompanyDashboardResponse resumen = dashboardService.getCompanyDashboard(gestor.getEmail());
 
         assertThat(resumen.incidenciasAbiertas()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Las horas extra del panel son las que quien mira puede decidir: sin las suyas ni las de otro año")
+    void panelEmpresa_cuentaLasHorasExtraDeLaBandeja() {
+        Company empresa = crearEmpresa("Horas Extra SL");
+        User gestor = crearUsuario(empresa, "gestor.he@nxtime.test", Role.GESTOR);
+        User empleado = crearUsuario(empresa, "empleado.he@nxtime.test", Role.EMPLEADO);
+        LocalDate hoy = LocalDate.now(MADRID);
+
+        avisoDeHorasExtra(empleado, hoy.withDayOfYear(1), null);
+        // Ya decidida: no espera nada.
+        avisoDeHorasExtra(empleado, hoy.withDayOfYear(2), gestor);
+        // Nadie decide las suyas (ADR 011): no son trabajo pendiente de quien mira.
+        avisoDeHorasExtra(gestor, hoy.withDayOfYear(1), null);
+        // La bandeja enseña este año: una del anterior no está al entrar.
+        avisoDeHorasExtra(empleado, hoy.withDayOfYear(1).minusDays(1), null);
+
+        CompanyDashboardResponse resumen = dashboardService.getCompanyDashboard(gestor.getEmail());
+
+        assertThat(resumen.horasExtraAbiertas())
+                .isEqualTo(1)
+                .isEqualTo(overtimeService.contarAbiertosDelEquipo(gestor, hoy.getYear()));
+    }
+
+    /** Un aviso abierto o, con `revisor`, aceptado por él (ck_horas_extra_revision_coherente). */
+    private void avisoDeHorasExtra(User usuario, LocalDate fecha, User revisor) {
+        overtimeAlertRepository.save(OvertimeAlert.builder()
+                .empresa(usuario.getEmpresa())
+                .usuario(usuario)
+                .fecha(fecha)
+                // Semanal: uno diario exige el fichaje del día (ck_horas_extra_registro_segun_tipo).
+                .tipo(OvertimeType.SEMANAL)
+                .minutosExtra(90)
+                .minutosEsperados(2250)
+                .estado(revisor == null ? OvertimeStatus.ABIERTO : OvertimeStatus.ACEPTADO)
+                .revisadoPor(revisor)
+                .fechaRevision(revisor == null ? null : Instant.now())
+                .build());
     }
 }

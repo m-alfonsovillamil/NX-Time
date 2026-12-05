@@ -132,7 +132,5 @@ public interface OvertimeAlertRepository extends JpaRepository<OvertimeAlert, Lo
     List<OvertimeAlert> findByEstadoAndFechaBetween(
             OvertimeStatus estado, LocalDate desde, LocalDate hasta);
 
-    long countByEmpresa_IdAndEstado(long empresaId, OvertimeStatus estado);
-
     long countByUsuario_IdAndEstado(long usuarioId, OvertimeStatus estado);
 }

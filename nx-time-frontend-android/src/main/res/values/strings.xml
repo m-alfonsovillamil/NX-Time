@@ -1124,6 +1124,8 @@
     <string name="firma_hecha">Mes firmado.</string>
     <string name="horas_extra_mios">Mis excesos de jornada</string>
     <string name="horas_extra_del_equipo">Pendientes de revisar</string>
+    <string name="horas_extra_ya_decididas">Ya decididas</string>
+    <string name="horas_extra_las_propias">Tus propios excesos los decide otra persona con permiso para revisar horas extra.</string>
     <!--
         El texto insiste en el criterio, no solo en el hecho: lo que se
         detecta es un exceso de jornada, y que cuente como horas extra lo
