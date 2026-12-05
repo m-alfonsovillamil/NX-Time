@@ -23,9 +23,8 @@ import { abrirSesion, sesionActual } from '../../api/sesion';
 import type { components } from '../../api/schema';
 import { Aviso, Boton, Campo, Selector, Tarjeta } from '../../componentes/Basicos';
 import { CabeceraDePagina } from '../../componentes/CabeceraDePagina';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { EstadoDeConsulta, Esqueleto } from '../../componentes/Estados';
-import { T } from '../../i18n/es';
 import { empresa } from '../../i18n/es/empresa';
 import { BajaDeEmpresa } from './BajaDeEmpresa';
 import { CanalDeDenunciasAjustes } from './CanalDeDenunciasAjustes';
@@ -150,9 +149,7 @@ function Formulario({ ajustes }: { ajustes: Ajustes }) {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setConfirmando(false)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton
               variante="peligro"
               ocupado={guardar.isPending}
@@ -379,12 +376,13 @@ function PedirUbicacion({ ajustes }: { ajustes: Ajustes }) {
       <Dialogo
         abierto={confirmando}
         titulo={U.confirmarTitulo}
-        alCerrar={() => setConfirmando(false)}
+        alCerrar={() => {
+          guardar.reset();
+          setConfirmando(false);
+        }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setConfirmando(false)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton ocupado={guardar.isPending} onClick={() => guardar.mutate(true)}>
               {U.confirmar}
             </Boton>

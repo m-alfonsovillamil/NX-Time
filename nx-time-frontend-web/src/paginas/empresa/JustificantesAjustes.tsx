@@ -12,8 +12,7 @@ import { useState } from 'react';
 import { cliente } from '../../api/cliente';
 import { pedir, useMutacion } from '../../api/consultas';
 import { Aviso, Boton, Tarjeta } from '../../componentes/Basicos';
-import { Dialogo } from '../../componentes/Dialogo';
-import { T } from '../../i18n/es';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { empresa } from '../../i18n/es/empresa';
 import { CLAVE_JUSTIFICANTES } from '../ausencias/Justificantes';
 
@@ -53,12 +52,13 @@ function Formulario({ guardado }: { guardado: boolean }) {
       <Dialogo
         abierto={confirmando}
         titulo={J.confirmarTitulo}
-        alCerrar={() => setConfirmando(false)}
+        alCerrar={() => {
+          guardar.reset();
+          setConfirmando(false);
+        }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setConfirmando(false)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton ocupado={guardar.isPending} onClick={() => guardar.mutate(true)}>
               {J.confirmar}
             </Boton>

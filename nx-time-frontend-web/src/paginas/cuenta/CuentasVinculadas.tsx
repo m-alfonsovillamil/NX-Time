@@ -23,9 +23,8 @@ import { cliente } from '../../api/cliente';
 import { pedir, useMutacion } from '../../api/consultas';
 import { useProveedoresSso, useVueltaDeSso, type ProveedorSso } from '../../api/sso';
 import { Aviso, Boton, Insignia, Tarjeta } from '../../componentes/Basicos';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { notificar } from '../../componentes/Notificaciones';
-import { T } from '../../i18n/es';
 import { cuenta } from '../../i18n/es/cuenta';
 import { diaEnEmpresa, fechaCorta } from '../../util/fechas';
 
@@ -138,12 +137,13 @@ export function CuentasVinculadas({ proveedores, identidades }: DatosDeCuentasVi
       <Dialogo
         abierto={quitando !== null}
         titulo={quitando !== null ? V.confirmarTitulo(quitando.nombre) : ''}
-        alCerrar={() => setQuitando(null)}
+        alCerrar={() => {
+          desvincular.reset();
+          setQuitando(null);
+        }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setQuitando(null)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton
               variante="peligro"
               ocupado={desvincular.isPending}
