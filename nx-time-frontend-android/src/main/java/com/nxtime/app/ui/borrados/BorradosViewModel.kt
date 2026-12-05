@@ -99,7 +99,7 @@ class BorradosViewModel(private val authRepository: AuthRepository) : ViewModel(
         }
     }
 
-    fun cerrarRegistro() = _uiState.update { it.copy(registrando = false) }
+    fun cerrarRegistro() = _uiState.update { it.copy(registrando = false, error = null) }
 
     fun registrar(usuarioId: Long, comoLlego: String) {
         if (comoLlego.isBlank()) {
@@ -112,8 +112,6 @@ class BorradosViewModel(private val authRepository: AuthRepository) : ViewModel(
     }
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
-
-    fun descartarError() = _uiState.update { it.copy(error = null) }
 
     /**
      * Recarga después de escribir, también si falla: un 409 porque entre

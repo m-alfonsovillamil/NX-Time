@@ -2448,6 +2448,11 @@ h2 {
   margin: 0 0 8px;
 }
 
+/* El que parte una lista en dos («Ya decididas»): aire por encima. */
+.nx-lista-incidencias + .nx-subtitulo {
+  margin-top: 24px;
+}
+
 .nx-lista-simple {
   list-style: none;
   margin: 0;
@@ -3330,6 +3335,15 @@ h2 {
 @media (max-width: 639px) {
   .nx-semana-editable > li {
     grid-template-columns: 1fr;
+  }
+
+  /* En la tarjeta del móvil el dato sí se parte. Sin esto, la semana de un
+     festivo de nombre largo («Festivo: Día de la Constitución Española») sacaba
+     la tarjeta por la derecha: se vio en el CI la primera semana de diciembre
+     de 2026, con la fuente de Linux, que es más ancha. */
+  .nx-tabla--semana .nx-celda-dia {
+    white-space: normal;
+    text-align: right;
   }
 }
 

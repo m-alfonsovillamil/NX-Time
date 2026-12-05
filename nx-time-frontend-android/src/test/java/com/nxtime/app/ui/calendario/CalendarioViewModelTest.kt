@@ -24,6 +24,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import retrofit2.Response
@@ -227,6 +228,25 @@ class CalendarioViewModelTest {
         assertEquals("2026-06-15", captor.firstValue.fecha)
         assertEquals("San Isidro", captor.firstValue.descripcion)
         assertEquals("LOCAL", captor.firstValue.ambito)
+    }
+
+    @Test
+    fun `mientras se quita un festivo no se manda otra vez`() = runTest {
+        devuelve()
+        whenever(repositorio.borrarFestivo(any())).thenReturn(Response.success(null))
+
+        val viewModel = viewModelDeJunio()
+        advanceUntilIdle()
+
+        viewModel.borrarFestivo(9L)
+        // Con dos toques seguidos, el segundo recibía un «no existe» y lo
+        // enseñaba como error después de haberlo quitado bien.
+        assertTrue(viewModel.uiState.value.enviando)
+        viewModel.borrarFestivo(9L)
+        advanceUntilIdle()
+
+        verify(repositorio, times(1)).borrarFestivo(any())
+        assertFalse(viewModel.uiState.value.enviando)
     }
 
     @Test

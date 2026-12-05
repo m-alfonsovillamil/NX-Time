@@ -273,9 +273,19 @@ class PanelEmpresaViewModel(
                 // El departamento es otro endpoint y otra authority: se
                 // manda aparte, y solo si la ficha ha ido bien.
                 if (respuesta.isSuccessful) {
-                    authRepository.asignarDepartamento(empleadoId, departamentoId)
-                    _uiState.update { it.copy(guardandoFicha = false, errorFicha = null) }
-                    alGuardar()
+                    val departamento = authRepository.asignarDepartamento(empleadoId, departamentoId)
+                    if (departamento.isSuccessful) {
+                        _uiState.update { it.copy(guardandoFicha = false, errorFicha = null) }
+                        alGuardar()
+                    } else {
+                        // La jornada y los días ya están guardados; el
+                        // departamento no. Antes no se miraba esta respuesta:
+                        // la ficha se cerraba como si todo hubiera ido bien y
+                        // el cambio de departamento se perdía sin decirlo.
+                        _uiState.update {
+                            it.copy(guardandoFicha = false, errorFicha = ApiErrorParser.mensajeDe(departamento))
+                        }
+                    }
                     // Recargar en vez de retocar la lista en local, igual
                     // que el alta/baja: un solo camino de código.
                     cargar()

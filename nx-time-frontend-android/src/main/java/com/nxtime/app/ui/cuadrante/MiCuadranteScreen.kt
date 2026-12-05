@@ -26,7 +26,6 @@ import com.nxtime.app.R
 import com.nxtime.app.data.dto.DiaTeoricoDTO
 import com.nxtime.app.data.dto.OrigenDelDia
 import com.nxtime.app.ui.AppViewModelProvider
-import com.nxtime.app.ui.components.BannerError
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
 import com.nxtime.app.ui.components.SeccionVacia
@@ -59,17 +58,14 @@ fun MiCuadranteScreen(
             cargando = estado.cargando,
             hayContenido = estado.dias.isNotEmpty(),
             onRecargar = viewModel::cargar,
+            error = estado.error?.resolver(),
+            onReintentar = viewModel::cargar,
             modifier = modifier
         ) {
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                estado.error?.let { mensaje ->
-                    item {
-                        BannerError(mensaje = mensaje.resolver(), onReintentar = viewModel::descartarError)
-                    }
-                }
                 // Siempre, también sin cuadrante hoy: las incidencias de un
                 // cuadrante que ya se cerró siguen siendo tuyas.
                 item {

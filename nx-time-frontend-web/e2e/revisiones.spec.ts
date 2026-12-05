@@ -18,12 +18,15 @@ test('horas extra y correcciones de una gestora', async ({ page }) => {
 
   await irASeccion(page, 'Horas extra');
   await expect(page.getByRole('heading', { name: 'Horas extra' })).toBeVisible();
-  await expect(page.getByRole('meter')).toBeVisible();
 
-  // La bandeja del equipo: avisos de otras personas, con sus botones.
-  await page.getByRole('tab', { name: 'Pendientes de revisar' }).click();
+  // La bandeja del equipo, que es donde entra quien revisa: avisos de otras
+  // personas, con sus botones.
   await expect(page.getByRole('button', { name: 'Se pagan' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Con descanso' }).first()).toBeVisible();
+
+  // Sus propios excesos, con la bolsa anual.
+  await page.getByRole('tab', { name: 'Mis excesos de jornada' }).click();
+  await expect(page.getByRole('meter')).toBeVisible();
 
   await irASeccion(page, 'Correcciones');
   await expect(page.getByRole('heading', { name: 'Correcciones' })).toBeVisible();

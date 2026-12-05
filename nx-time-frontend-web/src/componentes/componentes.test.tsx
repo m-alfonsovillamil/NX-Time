@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { T } from '../i18n/es';
-import { Dialogo } from './Dialogo';
+import { CancelarDialogo, Dialogo } from './Dialogo';
 import { FinDeLista } from './Estados';
 import { Pestanas } from './Pestanas';
 import { Tabla } from './Tabla';
@@ -125,6 +125,18 @@ describe('Dialogo obligatorio', () => {
       </Dialogo>,
     );
     fireEvent.click(screen.getByRole('dialog'));
+    expect(alCerrar).toHaveBeenCalledTimes(1);
+  });
+
+  /* Si «Cancelar» y Escape no hacen lo mismo, uno de los dos deja algo sin limpiar. */
+  it('su botón de cancelar hace lo mismo que cerrarlo', async () => {
+    const alCerrar = vi.fn();
+    render(
+      <Dialogo abierto titulo="Algo" alCerrar={alCerrar} acciones={<CancelarDialogo />}>
+        <p>Contenido</p>
+      </Dialogo>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: T.app.cancelar }));
     expect(alCerrar).toHaveBeenCalledTimes(1);
   });
 });

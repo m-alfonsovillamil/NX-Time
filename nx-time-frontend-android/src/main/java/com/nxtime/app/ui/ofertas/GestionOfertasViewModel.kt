@@ -147,7 +147,7 @@ class GestionOfertasViewModel(
     }
 
     fun cerrarCandidaturas() =
-        _uiState.update { it.copy(seleccionada = null, candidaturas = emptyList()) }
+        _uiState.update { it.copy(seleccionada = null, candidaturas = emptyList(), error = null) }
 
     /**
      * Baja el CV con el que alguien se presentó y devuelve el cuerpo a la
@@ -219,6 +219,4 @@ class GestionOfertasViewModel(
     }
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
-
-    fun descartarError() = _uiState.update { it.copy(error = null) }
 }

@@ -1,5 +1,6 @@
 package com.nxtime.app.ui.denuncias
 
+import com.nxtime.app.ui.components.AvisoDeHecho
 import com.nxtime.app.ui.components.FilaConInterruptor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -26,7 +28,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +45,7 @@ import com.nxtime.app.data.dto.CanalDenunciasDTO
 import com.nxtime.app.data.dto.DenunciaCreadaDTO
 import com.nxtime.app.ui.AppViewModelProvider
 import com.nxtime.app.ui.acceso.abrirEnElNavegador
-import com.nxtime.app.ui.components.BannerError
+import com.nxtime.app.ui.components.ErrorEnDialogo
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
 import com.nxtime.app.ui.components.SeccionVacia
@@ -80,21 +81,14 @@ fun DenunciasScreen(
             cargando = estado.cargando,
             hayContenido = true,
             onRecargar = viewModel::cargar,
+            error = estado.error?.resolver(),
+            onReintentar = viewModel::cargar,
             modifier = modifier
         ) {
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                estado.error?.let { mensaje ->
-                    item {
-                        BannerError(
-                            mensaje = mensaje.resolver(),
-                            onReintentar = viewModel::descartarError
-                        )
-                    }
-                }
-
                 item { TarjetaQueEsElCanal(estado.canal) }
                 item { TarjetaProteccion() }
 
@@ -143,14 +137,13 @@ fun DenunciasScreen(
         DialogoExpediente(
             expediente = expediente,
             enviando = estado.enviando,
+            error = estado.error?.resolver(),
             onResponder = viewModel::responder,
             onCerrar = viewModel::cerrarExpediente
         )
     }
 
-    LaunchedEffect(estado.aviso) {
-        if (estado.aviso != null) viewModel.avisoMostrado()
-    }
+    AvisoDeHecho(estado.aviso, viewModel::avisoMostrado)
 }
 
 /** Qué es esto, quién lo gestiona y cómo comunicarlo de palabra (Ley 2/2023, arts. 7.2 y 9.2). */
@@ -289,7 +282,7 @@ private fun FormularioDenuncia(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .menuAnchor(androidx.compose.material3.MenuAnchorType.PrimaryNotEditable)
+                        .menuAnchor(androidx.compose.material3.ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 )
                 ExposedDropdownMenu(
                     expanded = desplegado,
@@ -444,10 +437,14 @@ private fun DialogoCodigo(creada: DenunciaCreadaDTO, onConfirma: () -> Unit) {
 private fun DialogoExpediente(
     expediente: com.nxtime.app.data.dto.DenunciaDTO,
     enviando: Boolean,
+    error: String?,
     onResponder: (String) -> Unit,
     onCerrar: () -> Unit
 ) {
-    var respuesta by remember(expediente.id) { mutableStateOf("") }
+    // Con el expediente entero como clave: lo escrito se vacía cuando el
+    // servidor devuelve el expediente con el mensaje ya dentro, no al pulsar.
+    // Antes se borraba al pulsar, y si el envío fallaba se perdía.
+    var respuesta by remember(expediente) { mutableStateOf("") }
     val estado = EstadoDenuncia.de(expediente.estado)
 
     AlertDialog(
@@ -455,6 +452,7 @@ private fun DialogoExpediente(
         title = { Text(expediente.categoriaEtiqueta) },
         text = {
             Column {
+                ErrorEnDialogo(error)
                 estado?.let {
                     Text(
                         text = stringResource(it.etiqueta),
@@ -506,10 +504,7 @@ private fun DialogoExpediente(
         confirmButton = {
             if (estado?.estaAbierta == true) {
                 TextButton(
-                    onClick = {
-                        onResponder(respuesta)
-                        respuesta = ""
-                    },
+                    onClick = { onResponder(respuesta) },
                     enabled = !enviando && respuesta.isNotBlank()
                 ) {
                     Text(stringResource(R.string.denuncia_enviar_mensaje))

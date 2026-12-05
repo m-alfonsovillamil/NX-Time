@@ -26,7 +26,7 @@ import type { components } from '../../api/schema';
 import { useSesion } from '../../api/useSesion';
 import { Aviso, Boton, Campo, Insignia, MasAcciones, Selector } from '../../componentes/Basicos';
 import { CabeceraDePagina } from '../../componentes/CabeceraDePagina';
-import { Dialogo } from '../../componentes/Dialogo';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { EstadoDeConsulta, Esqueleto, Vacio } from '../../componentes/Estados';
 import { Iniciales } from '../../componentes/Iniciales';
 import { Tabla, type Columna } from '../../componentes/Tabla';
@@ -489,9 +489,7 @@ export function Plantilla() {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setBaja(null)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton variante="peligro" ocupado={cambiarEstado.isPending} onClick={() => baja !== null && cambiarEstado.mutate({ persona: baja, activo: false })}>
               {P.darDeBaja}
             </Boton>
@@ -511,9 +509,7 @@ export function Plantilla() {
         }}
         acciones={
           <>
-            <Boton variante="texto" onClick={() => setSinSegundoFactor(null)}>
-              {T.app.cancelar}
-            </Boton>
+            <CancelarDialogo />
             <Boton
               variante="peligro"
               ocupado={quitarSegundoFactor.isPending}

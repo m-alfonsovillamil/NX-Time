@@ -1,5 +1,6 @@
 package com.nxtime.app.ui.horasextra
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -76,6 +79,16 @@ fun HorasExtraScreen(
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     var aJustificar by remember { mutableStateOf<HorasExtraDTO?>(null) }
     var aConfirmar by remember { mutableStateOf<Pair<HorasExtraDTO, Decision>?>(null) }
+    val contexto = LocalContext.current
+    // Lo que espera una decisión, arriba y solo; lo ya decidido del año,
+    // aparte y con su título. Mezclado bajo «Pendientes de revisar», lo que
+    // no llevaba botones parecía un fallo.
+    val pendientes = remember(estado.delEquipo) {
+        estado.delEquipo.filter { EstadoHorasExtra.de(it.estado)?.esperaDecision == true }
+    }
+    val decididas = remember(estado.delEquipo) {
+        estado.delEquipo.filter { EstadoHorasExtra.de(it.estado)?.esperaDecision != true }
+    }
 
     PantallaConBarra(
         titulo = stringResource(R.string.horas_extra_titulo),
@@ -87,84 +100,114 @@ fun HorasExtraScreen(
             onRecargar = viewModel::cargar,
             modifier = modifier
         ) {
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            // El error, fijo encima de la lista (como en las ausencias del
+            // equipo). Dentro, como primer elemento, quedaba fuera de la vista
+            // en cuanto se bajaba: se decidía, fallaba y no se veía nada.
+            Column(modifier = Modifier.fillMaxSize()) {
                 estado.error?.let { mensaje ->
-                    item {
-                        BannerError(
-                            mensaje = mensaje.resolver(),
-                            onReintentar = viewModel::descartarError
-                        )
-                    }
+                    BannerError(
+                        mensaje = mensaje.resolver(),
+                        onReintentar = viewModel::cargar
+                    )
                 }
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val lasMias: LazyListScope.() -> Unit = {
+                        estado.bolsa?.let { bolsa ->
+                            item { TarjetaBolsa(bolsa) }
+                        }
 
-                val lasMias: LazyListScope.() -> Unit = {
-                    estado.bolsa?.let { bolsa ->
-                        item { TarjetaBolsa(bolsa) }
+                        item {
+                            Text(
+                                text = stringResource(R.string.horas_extra_mios),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+                        // Quien revisa las de otros busca aquí los botones: en
+                        // las suyas no los hay, y hay que decirle quién decide.
+                        if (estado.puedeRevisar &&
+                            estado.mios.any { EstadoHorasExtra.de(it.estado)?.esperaDecision == true }
+                        ) {
+                            item {
+                                Text(
+                                    text = stringResource(R.string.horas_extra_las_propias),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        if (estado.mios.isEmpty() && !estado.cargando) {
+                            // SeccionVacia y no EstadoVacio: el segundo ocupa la
+                            // pantalla entera y hace scroll propio, y dentro de
+                            // un item{} de LazyColumn revienta la app con
+                            // "measured with an infinity maximum height".
+                            item { SeccionVacia(stringResource(R.string.horas_extra_vacio_texto)) }
+                        }
+                        items(estado.mios, key = { "mio-" + it.id }) { aviso ->
+                            // Sin botones: nadie revisa sus propias horas extra,
+                            // ni siquiera quien tiene el permiso. El servidor lo
+                            // rechaza con 403, así que ofrecerlos sería ofrecer
+                            // algo que va a fallar.
+                            TarjetaHorasExtra(aviso = aviso, conNombre = false)
+                        }
                     }
 
-                    item {
-                        Text(
-                            text = stringResource(R.string.horas_extra_mios),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-                    if (estado.mios.isEmpty() && !estado.cargando) {
-                        // SeccionVacia y no EstadoVacio: el segundo ocupa la
-                        // pantalla entera y hace scroll propio, y dentro de
-                        // un item{} de LazyColumn revienta la app con
-                        // "measured with an infinity maximum height".
-                        item { SeccionVacia(stringResource(R.string.horas_extra_vacio_texto)) }
-                    }
-                    items(estado.mios, key = { "mio-" + it.id }) { aviso ->
-                        // Sin botones: nadie revisa sus propias horas extra,
-                        // ni siquiera quien tiene el permiso. El servidor lo
-                        // rechaza con 403, así que ofrecerlos sería ofrecer
-                        // algo que va a fallar.
-                        TarjetaHorasExtra(aviso = aviso, conNombre = false)
-                    }
-                }
+                    val lasDelEquipo: LazyListScope.() -> Unit = {
+                        item {
+                            Text(
+                                text = stringResource(R.string.horas_extra_del_equipo),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
 
-                val lasDelEquipo: LazyListScope.() -> Unit = {
-                    item {
-                        Text(
-                            text = stringResource(R.string.horas_extra_del_equipo),
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        // La lista viene YA sin los avisos propios: los
+                        // excluye el servidor, porque sobre los tuyos no
+                        // decides nunca. Filtrar aquí sería duplicar esa
+                        // regla fuera de donde vive.
+                        if (pendientes.isEmpty() && !estado.cargando) {
+                            item { SeccionVacia(stringResource(R.string.horas_extra_equipo_vacio_texto)) }
+                        }
+                        items(pendientes, key = { "equipo-" + it.id }) { aviso ->
+                            TarjetaHorasExtra(
+                                aviso = aviso,
+                                conNombre = true,
+                                // Apagados mientras viaja una decisión: es lo que
+                                // dice que el toque ha hecho algo.
+                                habilitado = estado.revisando == null,
+                                onAceptar = { aConfirmar = aviso to Decision.PAGAR },
+                                onCompensar = { aConfirmar = aviso to Decision.DESCANSO },
+                                onJustificar = { aJustificar = aviso }
+                            )
+                        }
+                        if (decididas.isNotEmpty()) {
+                            item {
+                                Text(
+                                    text = stringResource(R.string.horas_extra_ya_decididas),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
+                            }
+                            items(decididas, key = { "decidida-" + it.id }) { aviso ->
+                                TarjetaHorasExtra(aviso = aviso, conNombre = true)
+                            }
+                        }
                     }
 
-                    // La lista viene YA sin los avisos propios: los
-                    // excluye el servidor, porque sobre los tuyos no
-                    // decides nunca. Filtrar aquí sería duplicar esa
-                    // regla fuera de donde vive.
-                    if (estado.delEquipo.isEmpty() && !estado.cargando) {
-                        item { SeccionVacia(stringResource(R.string.horas_extra_equipo_vacio_texto)) }
-                    }
-                    items(estado.delEquipo, key = { "equipo-" + it.id }) { aviso ->
-                        TarjetaHorasExtra(
-                            aviso = aviso,
-                            conNombre = true,
-                            onAceptar = { aConfirmar = aviso to Decision.PAGAR },
-                            onCompensar = { aConfirmar = aviso to Decision.DESCANSO },
-                            onJustificar = { aJustificar = aviso }
-                        )
-                    }
-                }
-
-                // A quien revisa y tiene pendientes, lo del equipo primero: es
-                // a lo que viene desde Gestión, y antes tenía que bajar más allá
-                // de su bolsa y de sus propios excesos (revisión del 28/11/2026).
-                if (estado.puedeRevisar && estado.delEquipo.isNotEmpty()) {
-                    lasDelEquipo()
-                    item { HorizontalDivider() }
-                    lasMias()
-                } else {
-                    lasMias()
-                    if (estado.puedeRevisar) {
-                        item { HorizontalDivider() }
+                    // A quien revisa y tiene pendientes, lo del equipo primero: es
+                    // a lo que viene desde Gestión, y antes tenía que bajar más allá
+                    // de su bolsa y de sus propios excesos (revisión del 28/11/2026).
+                    if (estado.puedeRevisar && pendientes.isNotEmpty()) {
                         lasDelEquipo()
+                        item { HorizontalDivider() }
+                        lasMias()
+                    } else {
+                        lasMias()
+                        if (estado.puedeRevisar) {
+                            item { HorizontalDivider() }
+                            lasDelEquipo()
+                        }
                     }
                 }
             }
@@ -196,8 +239,14 @@ fun HorasExtraScreen(
         )
     }
 
-    LaunchedEffect(estado.aviso) {
-        if (estado.aviso != null) viewModel.avisoMostrado()
+    // El «hecho» se enseña: antes se descartaba sin más y, al decidir, la
+    // tarjeta desaparecía sin una palabra.
+    estado.aviso?.let { aviso ->
+        val texto = aviso.resolver()
+        LaunchedEffect(aviso) {
+            Toast.makeText(contexto, texto, Toast.LENGTH_SHORT).show()
+            viewModel.avisoMostrado()
+        }
     }
 }
 
@@ -288,6 +337,7 @@ private fun TarjetaBolsa(bolsa: BolsaHorasExtraDTO) {
 private fun TarjetaHorasExtra(
     aviso: HorasExtraDTO,
     conNombre: Boolean,
+    habilitado: Boolean = true,
     onAceptar: (() -> Unit)? = null,
     onCompensar: (() -> Unit)? = null,
     onJustificar: (() -> Unit)? = null
@@ -353,17 +403,20 @@ private fun TarjetaHorasExtra(
                 BotonDeRevision(
                     texto = stringResource(R.string.horas_extra_justificar),
                     onClick = onJustificar!!,
-                    peso = PesoDeBoton.CONTORNO
+                    peso = PesoDeBoton.CONTORNO,
+                    enabled = habilitado
                 )
                 BotonDeRevision(
                     texto = stringResource(R.string.horas_extra_aceptar),
                     onClick = onAceptar!!,
-                    peso = PesoDeBoton.TONAL
+                    peso = PesoDeBoton.TONAL,
+                    enabled = habilitado
                 )
                 BotonDeRevision(
                     texto = stringResource(R.string.horas_extra_boton_descanso),
                     onClick = onCompensar!!,
-                    peso = PesoDeBoton.TONAL
+                    peso = PesoDeBoton.TONAL,
+                    enabled = habilitado
                 )
             }
         } else {

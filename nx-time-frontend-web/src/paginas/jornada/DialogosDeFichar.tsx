@@ -16,8 +16,8 @@
 
 import { useState, type FormEvent } from 'react';
 
-import { Boton } from '../../componentes/Basicos';
-import { Dialogo } from '../../componentes/Dialogo';
+import { Aviso, Boton } from '../../componentes/Basicos';
+import { CancelarDialogo, Dialogo } from '../../componentes/Dialogo';
 import { T } from '../../i18n/es';
 import { fichar } from '../../i18n/es/fichar';
 import { duracion, hora } from '../../util/fechas';
@@ -30,6 +30,7 @@ export function ConfirmarFin({
   segundosTrabajados,
   abierto,
   ocupado,
+  error,
   alConfirmar,
   alCancelar,
 }: {
@@ -38,6 +39,8 @@ export function ConfirmarFin({
   abierto: boolean;
   /** Tomar la ubicación puede tardar unos segundos: que no se pulse dos veces. */
   ocupado: boolean;
+  /** Por qué no se ha podido fichar la salida. Aquí dentro: el diálogo tapa la página. */
+  error: string | null;
   alConfirmar: () => void;
   alCancelar: () => void;
 }) {
@@ -64,6 +67,7 @@ export function ConfirmarFin({
         {pausa > 0 && <li>{F.confirmarFin.pausa(duracion(pausa))}</li>}
       </ul>
       <p className="nx-sutil">{F.confirmarFin.aviso}</p>
+      {error !== null && <Aviso>{error}</Aviso>}
     </Dialogo>
   );
 }
@@ -116,9 +120,7 @@ export function ElegirModalidad({
       alCerrar={alCancelar}
       acciones={
         <>
-          <Boton variante="texto" onClick={alCancelar}>
-            {T.app.cancelar}
-          </Boton>
+          <CancelarDialogo />
           {opciones
             .slice()
             .reverse()
@@ -155,9 +157,7 @@ export function AvisoDeUbicacion({
       alCerrar={alCancelar}
       acciones={
         <>
-          <Boton variante="texto" onClick={alCancelar}>
-            {T.app.cancelar}
-          </Boton>
+          <CancelarDialogo />
           <Boton onClick={alEntendido}>
             {F.ubicacion.entendido}
           </Boton>
@@ -188,9 +188,7 @@ export function ConfirmarNoLaborable({
       alCerrar={alCancelar}
       acciones={
         <>
-          <Boton variante="texto" onClick={alCancelar}>
-            {T.app.cancelar}
-          </Boton>
+          <CancelarDialogo />
           <Boton onClick={alConfirmar}>{F.noLaborableDialogo.si}</Boton>
         </>
       }
@@ -212,12 +210,14 @@ function FormularioDeProyecto({
   modo,
   proyectos,
   ocupado,
+  error,
   alElegir,
   alCancelar,
 }: {
   modo: 'empezar' | 'cambiar';
   proyectos: ProyectosParaFichar | undefined;
   ocupado: boolean;
+  error: string | null;
   alElegir: (proyectoId: number) => void;
   alCancelar: () => void;
 }) {
@@ -252,6 +252,7 @@ function FormularioDeProyecto({
           );
         })}
       </fieldset>
+      {error !== null && <Aviso>{error}</Aviso>}
       <div className="nx-dialogo__acciones">
         <Boton variante="texto" onClick={alCancelar}>
           {T.app.cancelar}
@@ -272,6 +273,8 @@ export function ElegirProyecto({
   modo: 'empezar' | 'cambiar' | null;
   proyectos: ProyectosParaFichar | undefined;
   ocupado: boolean;
+  /** Por qué no se ha podido empezar o cambiar. Aquí dentro: el diálogo tapa la página. */
+  error: string | null;
   alElegir: (proyectoId: number) => void;
   alCancelar: () => void;
 }) {

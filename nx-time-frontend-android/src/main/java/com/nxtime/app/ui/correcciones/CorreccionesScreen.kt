@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import com.nxtime.app.ui.components.AvisoDeHecho
 import com.nxtime.app.ui.components.finDeLista
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -19,7 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -31,7 +31,6 @@ import com.nxtime.app.R
 import com.nxtime.app.data.dto.CorreccionDTO
 import com.nxtime.app.data.dto.Modalidad
 import com.nxtime.app.ui.AppViewModelProvider
-import com.nxtime.app.ui.components.BannerError
 import com.nxtime.app.ui.components.BotonDeRevision
 import com.nxtime.app.ui.components.EstadoVacio
 import com.nxtime.app.ui.components.FilaDeCambio
@@ -71,9 +70,12 @@ fun CorreccionesScreen(
             cargando = estado.cargando,
             hayContenido = estado.pendientes.isNotEmpty() || estado.mias.isNotEmpty(),
             onRecargar = viewModel::cargar,
+            error = estado.error?.resolver(),
+            onReintentar = viewModel::cargar,
             modifier = modifier
         ) {
-            if (estado.pendientes.isEmpty() && estado.mias.isEmpty() && !estado.cargando) {
+            // Sin error: si lo que falló fue la carga, «no hay correcciones» sería mentira.
+            if (estado.pendientes.isEmpty() && estado.mias.isEmpty() && !estado.cargando && estado.error == null) {
                 EstadoVacio(
                     titulo = stringResource(R.string.correcciones_vacio_titulo),
                     texto = stringResource(R.string.correcciones_vacio_texto)
@@ -85,15 +87,6 @@ fun CorreccionesScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                estado.error?.let { mensaje ->
-                    item {
-                        BannerError(
-                            mensaje = mensaje.resolver(),
-                            onReintentar = viewModel::descartarError
-                        )
-                    }
-                }
-
                 if (estado.pendientes.isNotEmpty()) {
                     item {
                         Text(
@@ -104,6 +97,7 @@ fun CorreccionesScreen(
                     items(estado.pendientes, key = { it.id }) { correccion ->
                         TarjetaCorreccion(
                             correccion = correccion,
+                            habilitado = !estado.enviando,
                             onAprobar = { viewModel.aprobar(correccion.id, null) },
                             onRechazar = { aRechazar = correccion },
                             onDisputar = { aDisputar = correccion }
@@ -154,9 +148,7 @@ fun CorreccionesScreen(
         )
     }
 
-    LaunchedEffect(estado.aviso) {
-        if (estado.aviso != null) viewModel.avisoMostrado()
-    }
+    AvisoDeHecho(estado.aviso, viewModel::avisoMostrado)
 }
 
 @Composable
@@ -169,6 +161,7 @@ private fun textoDe(modalidad: Modalidad?): String = when (modalidad) {
 @Composable
 private fun TarjetaCorreccion(
     correccion: CorreccionDTO,
+    habilitado: Boolean = true,
     onAprobar: (() -> Unit)? = null,
     onRechazar: (() -> Unit)? = null,
     onDisputar: (() -> Unit)? = null
@@ -274,7 +267,8 @@ private fun TarjetaCorreccion(
                         texto = stringResource(R.string.correcciones_disputar),
                         onClick = onDisputar!!,
                         peso = PesoDeBoton.CONTORNO,
-                        negativo = true
+                        negativo = true,
+                        enabled = habilitado
                     )
                 }
                 if (resuelve) {
@@ -282,11 +276,13 @@ private fun TarjetaCorreccion(
                         texto = stringResource(R.string.correcciones_rechazar),
                         onClick = onRechazar!!,
                         peso = PesoDeBoton.CONTORNO,
-                        negativo = true
+                        negativo = true,
+                        enabled = habilitado
                     )
                     BotonDeRevision(
                         texto = stringResource(R.string.correcciones_aprobar),
-                        onClick = onAprobar!!
+                        onClick = onAprobar!!,
+                        enabled = habilitado
                     )
                 }
             }

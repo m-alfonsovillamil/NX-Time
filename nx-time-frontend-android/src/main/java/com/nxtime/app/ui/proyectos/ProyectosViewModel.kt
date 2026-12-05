@@ -28,6 +28,8 @@ data class ProyectosUiState(
     /** Para el desplegable de "asignar a...". */
     val empleados: List<EmpleadoSimpleDTO> = emptyList(),
     val periodo: YearMonth = YearMonth.now(DateFormats.zona),
+    /** Hay una escritura en camino: los botones se apagan hasta que vuelva. */
+    val enviando: Boolean = false,
     val error: MensajeUi? = null,
     val aviso: MensajeUi? = null
 ) {
@@ -111,47 +113,37 @@ class ProyectosViewModel(
     }
 
     fun crear(codigo: String, nombre: String, descripcion: String, fechaInicio: LocalDate) {
-        viewModelScope.launch {
-            ejecutar(R.string.proyectos_creado) {
-                authRepository.crearProyecto(
-                    ProyectoRequest(
-                        codigo = codigo.trim(),
-                        nombre = nombre.trim(),
-                        descripcion = descripcion.ifBlank { null },
-                        fechaInicio = fechaInicio.toString()
-                    )
+        ejecutar(R.string.proyectos_creado) {
+            authRepository.crearProyecto(
+                ProyectoRequest(
+                    codigo = codigo.trim(),
+                    nombre = nombre.trim(),
+                    descripcion = descripcion.ifBlank { null },
+                    fechaInicio = fechaInicio.toString()
                 )
-            }
+            )
         }
     }
 
     fun cambiarEstado(proyectoId: Long, activo: Boolean) {
-        viewModelScope.launch {
-            val aviso = if (activo) R.string.proyectos_reabierto else R.string.proyectos_cerrado
-            ejecutar(aviso) { authRepository.cambiarEstadoProyecto(proyectoId, activo) }
-        }
+        val aviso = if (activo) R.string.proyectos_reabierto else R.string.proyectos_cerrado
+        ejecutar(aviso) { authRepository.cambiarEstadoProyecto(proyectoId, activo) }
     }
 
     fun borrar(proyectoId: Long) {
-        viewModelScope.launch {
-            ejecutar(R.string.proyectos_borrado) { authRepository.borrarProyecto(proyectoId) }
-        }
+        ejecutar(R.string.proyectos_borrado) { authRepository.borrarProyecto(proyectoId) }
     }
 
     fun asignar(proyectoId: Long, usuarioId: Long, desde: LocalDate) {
-        viewModelScope.launch {
-            ejecutar(R.string.proyectos_asignado) {
-                authRepository.asignarAProyecto(
-                    proyectoId, AsignarProyectoRequest(usuarioId, desde.toString()))
-            }
+        ejecutar(R.string.proyectos_asignado) {
+            authRepository.asignarAProyecto(
+                proyectoId, AsignarProyectoRequest(usuarioId, desde.toString()))
         }
     }
 
     fun finalizarAsignacion(asignacionId: Long, hasta: LocalDate) {
-        viewModelScope.launch {
-            ejecutar(R.string.proyectos_asignacion_cerrada) {
-                authRepository.finalizarAsignacion(asignacionId, hasta.toString())
-            }
+        ejecutar(R.string.proyectos_asignacion_cerrada) {
+            authRepository.finalizarAsignacion(asignacionId, hasta.toString())
         }
     }
 
@@ -173,18 +165,26 @@ class ProyectosViewModel(
      * asignación cambia el reparto de horas. Mantener eso a mano en el
      * cliente es como se desincronizan las pantallas.
      */
-    private suspend fun ejecutar(avisoOk: Int, accion: suspend () -> retrofit2.Response<*>) {
-        try {
-            val respuesta = accion()
-            if (respuesta.isSuccessful) {
-                _uiState.update { it.copy(aviso = MensajeUi.de(avisoOk)) }
-                cargar()
-                _uiState.value.detalle?.proyecto?.id?.let { cargarDetalle(it) }
-            } else {
-                _uiState.update { it.copy(error = ApiErrorParser.mensajeDe(respuesta)) }
+    private fun ejecutar(avisoOk: Int, accion: suspend () -> retrofit2.Response<*>) {
+        // Una escritura cada vez. La pantalla apaga los botones con
+        // `enviando`; esto cubre el toque que llega antes de que se redibuje.
+        // Se marca aquí, antes de lanzar la corrutina, para que el segundo
+        // toque ya lo encuentre puesto.
+        if (_uiState.value.enviando) return
+        _uiState.update { it.copy(enviando = true) }
+        viewModelScope.launch {
+            try {
+                val respuesta = accion()
+                if (respuesta.isSuccessful) {
+                    _uiState.update { it.copy(enviando = false, aviso = MensajeUi.de(avisoOk)) }
+                    cargar()
+                    _uiState.value.detalle?.proyecto?.id?.let { cargarDetalle(it) }
+                } else {
+                    _uiState.update { it.copy(enviando = false, error = ApiErrorParser.mensajeDe(respuesta)) }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(enviando = false, error = ApiErrorParser.mensajeDeRed(e)) }
             }
-        } catch (e: Exception) {
-            _uiState.update { it.copy(error = ApiErrorParser.mensajeDeRed(e)) }
         }
     }
 

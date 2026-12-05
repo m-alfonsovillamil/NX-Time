@@ -21,7 +21,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,9 +35,10 @@ import com.nxtime.app.R
 import com.nxtime.app.data.dto.CandidaturaDTO
 import com.nxtime.app.data.dto.OfertaDTO
 import com.nxtime.app.ui.AppViewModelProvider
-import com.nxtime.app.ui.components.BannerError
+import com.nxtime.app.ui.components.AvisoDeHecho
 import com.nxtime.app.ui.components.Insignia
 import com.nxtime.app.ui.components.TonoDeInsignia
+import com.nxtime.app.ui.components.ErrorEnDialogo
 import com.nxtime.app.ui.components.ListaConRecarga
 import com.nxtime.app.ui.components.PantallaConBarra
 import com.nxtime.app.ui.components.SeccionVacia
@@ -74,21 +74,14 @@ fun OfertasScreen(
             cargando = estado.cargando,
             hayContenido = estado.ofertas.isNotEmpty() || estado.misCandidaturas.isNotEmpty(),
             onRecargar = viewModel::cargar,
+            error = estado.error?.resolver(),
+            onReintentar = viewModel::cargar,
             modifier = modifier
         ) {
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                estado.error?.let { mensaje ->
-                    item {
-                        BannerError(
-                            mensaje = mensaje.resolver(),
-                            onReintentar = viewModel::descartarError
-                        )
-                    }
-                }
-
                 item {
                     Text(
                         text = stringResource(R.string.ofertas_abiertas),
@@ -125,14 +118,13 @@ fun OfertasScreen(
         DialogoOferta(
             oferta = oferta,
             enviando = estado.enviando,
+            error = estado.error?.resolver(),
             onPresentarse = { carta -> viewModel.presentarse(oferta.id, carta) },
             onCerrar = viewModel::cerrar
         )
     }
 
-    LaunchedEffect(estado.aviso) {
-        if (estado.aviso != null) viewModel.avisoMostrado()
-    }
+    AvisoDeHecho(estado.aviso, viewModel::avisoMostrado)
 }
 
 @Composable
@@ -264,6 +256,7 @@ private fun TarjetaMiCandidatura(candidatura: CandidaturaDTO) {
 private fun DialogoOferta(
     oferta: OfertaDTO,
     enviando: Boolean,
+    error: String?,
     onPresentarse: (String?) -> Unit,
     onCerrar: () -> Unit
 ) {
@@ -275,6 +268,7 @@ private fun DialogoOferta(
         title = { Text(oferta.titulo) },
         text = {
             Column {
+                ErrorEnDialogo(error)
                 oferta.puesto?.let {
                     Text(text = it, style = MaterialTheme.typography.labelLarge)
                 }

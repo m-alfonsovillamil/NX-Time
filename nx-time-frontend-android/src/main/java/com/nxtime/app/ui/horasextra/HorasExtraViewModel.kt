@@ -25,6 +25,8 @@ data class HorasExtraUiState(
     /** Los de toda la empresa. Vacío si no tengo que revisar nada. */
     val delEquipo: List<HorasExtraDTO> = emptyList(),
     val puedeRevisar: Boolean = false,
+    /** El aviso cuya decisión se está enviando. Mientras, no se manda otra. */
+    val revisando: Long? = null,
     val error: MensajeUi? = null,
     val aviso: MensajeUi? = null
 )
@@ -61,8 +63,14 @@ class HorasExtraViewModel(
         cargar()
     }
 
-    fun cargar() {
-        _uiState.update { it.copy(cargando = true, error = null) }
+    fun cargar() = pedir(conservar = null)
+
+    /**
+     * `conservar` es el motivo de una decisión que el servidor acaba de
+     * rechazar: la lista se vuelve a pedir, pero el motivo sigue a la vista.
+     */
+    private fun pedir(conservar: MensajeUi?) {
+        _uiState.update { it.copy(cargando = true, error = conservar) }
         viewModelScope.launch {
             try {
                 val mios = authRepository.getMisHorasExtra()
@@ -91,11 +99,11 @@ class HorasExtraViewModel(
                         // la barra: lo que hay que mirar son los avisos.
                         bolsa = bolsa.body(),
                         delEquipo = equipo?.body().orEmpty(),
-                        error = null
+                        error = conservar
                     )
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(cargando = false, error = ApiErrorParser.mensajeDeRed(e)) }
+                _uiState.update { it.copy(cargando = false, error = conservar ?: ApiErrorParser.mensajeDeRed(e)) }
             }
         }
     }
@@ -116,8 +124,6 @@ class HorasExtraViewModel(
 
     fun avisoMostrado() = _uiState.update { it.copy(aviso = null) }
 
-    fun descartarError() = _uiState.update { it.copy(error = null) }
-
     /**
      * Recarga entera después de revisar, en vez de retocar la lista en
      * local: aceptar un aviso cambia también la bolsa, y dejar la barra
@@ -125,12 +131,18 @@ class HorasExtraViewModel(
      * número.
      */
     private fun revisar(avisoId: Long, aceptar: Boolean, justificacion: String?, compensacion: String?) {
+        // Una decisión cada vez. Sin esto, un segundo toque mientras la
+        // primera viaja mandaba otra, y el servidor la rechazaba con un 409
+        // sobre algo que en realidad había salido bien.
+        if (_uiState.value.revisando != null) return
+        _uiState.update { it.copy(revisando = avisoId, error = null) }
         viewModelScope.launch {
             try {
                 val respuesta = authRepository.revisarHorasExtra(avisoId, aceptar, justificacion, compensacion)
                 if (respuesta.isSuccessful) {
                     _uiState.update {
                         it.copy(
+                            revisando = null,
                             aviso = MensajeUi.de(
                                 when {
                                     !aceptar -> R.string.horas_extra_justificada
@@ -142,10 +154,16 @@ class HorasExtraViewModel(
                     }
                     cargar()
                 } else {
-                    _uiState.update { it.copy(error = ApiErrorParser.mensajeDe(respuesta)) }
+                    // El servidor la ha rechazado; lo normal es que otra
+                    // persona ya hubiera decidido ese aviso. Se vuelve a pedir
+                    // la lista: si no, el aviso se quedaba aquí como pendiente,
+                    // con unos botones que fallaban una y otra vez (visto el
+                    // 4/12/2026 en el emulador).
+                    _uiState.update { it.copy(revisando = null) }
+                    pedir(conservar = ApiErrorParser.mensajeDe(respuesta))
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = ApiErrorParser.mensajeDeRed(e)) }
+                _uiState.update { it.copy(revisando = null, error = ApiErrorParser.mensajeDeRed(e)) }
             }
         }
     }
