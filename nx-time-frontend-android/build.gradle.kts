@@ -98,8 +98,8 @@ android {
          * (ADR 046); información legal en Ajustes; sin tráfico en claro fuera
          * del sabor dev y la tarjeta del kiosco sin capturas (plan J).
          */
-        versionCode = 29
-        versionName = "1.28"
+        versionCode = 30
+        versionName = "1.29"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // El dominio de la web: App Links (el `intent-filter` de MainActivity
