@@ -286,7 +286,7 @@ dependencies {
      * migración (Gradle 9, AGP 9.4, compileSdk 37), el BOM vuelve a poder
      * seguir al día.
      */
-    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
     testImplementation(composeBom)
@@ -332,7 +332,7 @@ dependencies {
      * hereda de ComponentActivity y el tema de arranque cuelga del de la
      * plataforma, así que nada del proyecto la usaba ya.
      */
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
 
     /*
      * Sentry (paso 5 del piloto): los cierres de la app, con la misma
@@ -342,7 +342,7 @@ dependencies {
      * nativa (NDK), dos librerías .so que subían el APK de 2,5 a 6,2 MB
      * para capturar cierres de un código nativo que la app no tiene.
      */
-    implementation("io.sentry:sentry-android-core:8.66.0")
+    implementation("io.sentry:sentry-android-core:8.69.1")
 
     /*
      * Entrar con huella (paso 6).
@@ -359,7 +359,7 @@ dependencies {
      * plataforma porque esta última llega en API 28 y el mínimo aquí es
      * 24: androidx cubre ese hueco con el diálogo antiguo.
      */
-    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.biometric:biometric:1.4.0")
 
     /*
      * 🚨 androidx.fragment, explícito y nuevo. biometric 1.1.0 arrastra la
@@ -372,7 +372,7 @@ dependencies {
      * desde que se escribió. Desde la 1.3.0, FragmentActivity usa el registro
      * de resultados moderno y no tiene ese límite.
      */
-    implementation("androidx.fragment:fragment-ktx:1.9.1")
+    implementation("androidx.fragment:fragment-ktx:1.9.2")
 
     /*
      * Recordatorio de fichar (paso 7).
@@ -394,13 +394,13 @@ dependencies {
 
     // Push (Fase B5): solo mensajería. Ni Analytics ni nada más de Firebase:
     // la consola lo ofrece, y medir a la plantilla pediría su consentimiento.
-    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-messaging")
 
     // La tarjeta del kiosco (ADR 033): el QR se dibuja aquí a partir de su
     // código, con el núcleo de ZXing, el mismo que usa el backend. Sin cámara
     // ni lector: la app solo lo ENSEÑA, lo lee la tablet. Apache 2.0.
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
 
     /*
      * NO se añade androidx.security:security-crypto. Llegó a estar aquí
